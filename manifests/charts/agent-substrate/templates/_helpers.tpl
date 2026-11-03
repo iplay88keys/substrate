@@ -30,3 +30,15 @@ Usage: include "agent-substrate.image" (list "podcertcontroller" .)
 {{- end -}}
 {{- printf "%s/%s:%s" (trimSuffix "/" $ctx.Values.images.repository) $name $tag -}}
 {{- end -}}
+
+{{- /*
+agent-substrate.serviceAccountAnnotations renders serviceAccounts.<name>.annotations.
+Usage, after a ServiceAccount's namespace line:
+  {{- include "agent-substrate.serviceAccountAnnotations" (list "atelet" .) }}
+*/}}
+{{- define "agent-substrate.serviceAccountAnnotations" -}}
+{{- with dig (index . 0) "annotations" dict ((index . 1).Values.serviceAccounts | default dict) }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+{{- end }}
+{{- end -}}

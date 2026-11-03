@@ -27,6 +27,7 @@ kind: ServiceAccount
 metadata:
   name: atelet
   namespace: ate-system
+  {{- include "agent-substrate.serviceAccountAnnotations" (list "atelet" .) }}
 ---
 # 2. Define Permissions
 apiVersion: rbac.authorization.k8s.io/v1

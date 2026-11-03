@@ -22,6 +22,7 @@ kind: ServiceAccount
 metadata:
   name: atenet-router
   namespace: ate-system
+  {{- include "agent-substrate.serviceAccountAnnotations" (list "atenet-router" .) }}
   labels:
     app: atenet-router
 ---

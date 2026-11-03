@@ -24,6 +24,7 @@ kind: ServiceAccount
 metadata:
   name: atenet-egress
   namespace: ate-system
+  {{- include "agent-substrate.serviceAccountAnnotations" (list "atenet-egress" .) }}
 #
 # No RBAC is bound to this ServiceAccount on purpose: the ext_proc sidecar runs
 # with --mode=egress, which serves the egress ext_proc handler and nothing else

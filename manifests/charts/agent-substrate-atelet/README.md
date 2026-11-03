@@ -34,3 +34,4 @@ atelet rolls one node at a time, and each node can take up to about 6 minutes. S
 | `atelet.imageCredentialProvider.enabled` | `false` | Mounts the node's kubelet image credential provider into atelet. |
 | `atelet.imageCredentialProvider.binDir` | `""` | Host directory of the provider binaries. Required when enabled. |
 | `atelet.imageCredentialProvider.configFile` | `""` | Host path of the provider config. Required when enabled. |
+| `serviceAccounts.<name>.annotations` | `{}` | Annotations for the named ServiceAccount, such as workload identity bindings. |

@@ -23,6 +23,7 @@ kind: ServiceAccount
 metadata:
   name: ate-client
   namespace: ate-system
+  {{- include "agent-substrate.serviceAccountAnnotations" (list "ate-client" .) }}
   labels:
     apps: ate-client
 
@@ -32,6 +33,7 @@ kind: ServiceAccount
 metadata:
   name: ate-controller
   namespace: ate-system
+  {{- include "agent-substrate.serviceAccountAnnotations" (list "ate-controller" .) }}
   labels:
     apps: ate-controller
 

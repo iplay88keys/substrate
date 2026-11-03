@@ -147,3 +147,10 @@ egress:
     resources: {}
   extProc:
     resources: {}
+
+# Annotations for each ServiceAccount, keyed by its name, such as workload
+# identity bindings. Entries for another chart's ServiceAccounts are ignored.
+#   serviceAccounts:
+#     ate-api-server:
+#       annotations: {}
+serviceAccounts: {}
