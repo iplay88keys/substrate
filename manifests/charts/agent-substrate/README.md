@@ -15,7 +15,7 @@ go run ./cmd/ate-setup create actor-id-ca-certs --context <context>
 go run ./cmd/ate-setup create egress-mitm-ca-pool --context <context>
 ```
 
-For an external database, create a Secret with `ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING`, `ATE_API_POSTGRES_OWNER_CONNECTION_STRING` and `ATE_API_POSTGRES_SCHEMA`, and set `postgres.existingSecret`. Run [`pkg/postgressetup/setup.sql`](../../../pkg/postgressetup/setup.sql) against it once. A server CA goes in the `postgres-server-ca` Secret, key `server-ca.pem`.
+For an external database, create a Secret with `ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING`, `ATE_API_POSTGRES_OWNER_CONNECTION_STRING` and `ATE_API_POSTGRES_SCHEMA`, and set `postgres.existingSecret`. Run [`pkg/postgressetup/setup.sql`](../../../pkg/postgressetup/setup.sql) against it once. ate-api-server then mounts no PostgreSQL login certificates, so the database does not depend on podcertificate-controller. A server CA goes in the `postgres-server-ca` Secret, key `server-ca.pem`.
 
 ## Install
 

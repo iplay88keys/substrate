@@ -284,9 +284,11 @@ spec:
         - name: "podidentity"
           mountPath: "/run/podidentity.podcert.ate.dev"
         # postgres: separate owner and read/write certificates, with each login as its CN.
+        {{- if .Values.postgres.bundled }}
         - name: "postgres"
           mountPath: "/run/postgres.podcert.ate.dev"
           readOnly: true
+        {{- end }}
         - name: "actor-id-jwt-pool"
           mountPath: "/run/actor-id-jwt-pool"
         - name: "actor-id-ca-pool"
@@ -375,6 +377,9 @@ spec:
                 matchLabels:
                   podcert.ate.dev/canarying: live
               path: trust-bundle.pem
+      {{- if .Values.postgres.bundled }}
+      # Login certificates for the bundled PostgreSQL, which authenticates
+      # each connection by the certificate of its user.
       - name: "postgres"
         projected:
           sources:
@@ -390,6 +395,7 @@ spec:
               credentialBundlePath: substrate_readwrite_user.pem
               userAnnotations:
                 postgres.podcert.ate.dev/username: substrate_readwrite_user
+      {{- end }}
       - name: "actor-id-jwt-pool"
         projected:
           sources:
