@@ -12,6 +12,8 @@ The controller reads three signer pools from Secrets in its namespace: `service-
 go run ./cmd/ate-setup create podcertificate-controller-cas --context <context>
 ```
 
+For a namespace other than `podcertificate-controller-system`, add `--podcert-namespace <namespace>`.
+
 Then install the chart. The pools must be in its namespace:
 
 ```sh

@@ -122,7 +122,7 @@ func (e *Env) ensureAPIConfig(ctx context.Context) error {
 // missing.
 func (e *Env) EnsurePodCertificateCAs(ctx context.Context) error {
 	for _, name := range []string{SecretServiceDNSCA, SecretPodIdentityCA, SecretPostgresCA} {
-		exists, err := e.Kube.SecretExists(ctx, NamespacePodCert, name)
+		exists, err := e.Kube.SecretExists(ctx, e.PodCertNamespace(), name)
 		if err != nil {
 			return err
 		}

@@ -228,6 +228,20 @@ func TestNewJWTPoolSecretData(t *testing.T) {
 	}
 }
 
+// A Helm install puts podcertificate-controller in a namespace of its choice,
+// and create podcertificate-controller-cas writes the pools there.
+func TestCreatePodCertificateControllerCAsInConfiguredNamespace(t *testing.T) {
+	e := &Env{Cfg: &config.Config{PodCertNamespace: "substrate-pc"}, Kube: fakeKube(t, &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "substrate-pc"}})}
+	if err := e.CreatePodCertificateControllerCAs(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{SecretServiceDNSCA, SecretPodIdentityCA, SecretPostgresCA} {
+		if _, err := e.Kube.Typed.CoreV1().Secrets("substrate-pc").Get(t.Context(), name, metav1.GetOptions{}); err != nil {
+			t.Errorf("secret %s in substrate-pc: %v", name, err)
+		}
+	}
+}
+
 // An existing install must gain the dedicated PostgreSQL CA without rotating
 // the signer pools it already uses.
 func TestEnsurePodCertificateCAs(t *testing.T) {

@@ -16,7 +16,7 @@ The charts have no Namespace objects. Install with `--create-namespace`.
 Each chart installs into its release namespace. Install `agent-substrate-atelet` and `agent-substrate` in the same one. When it is not `ate-system`:
 
 - Set `podcertController.postgresClientNamespace` on `agent-substrate-podcert` to it, so its ate-api-server may request PostgreSQL login certificates.
-- Create the key pools there with `ate-setup create ... --namespace <namespace>`. `ate-setup create podcertificate-controller-cas` writes only to `podcertificate-controller-system`, so copy those three Secrets to the podcert release namespace.
+- Create the key pools there with `ate-setup create ... --namespace <namespace>`, and the podcert pools with `ate-setup create podcertificate-controller-cas --podcert-namespace <namespace>`.
 - Set `ATE_NAMESPACE` for `kubectl ate`.
 
 Object names do not change, and the cluster-scoped objects are shared, so a cluster holds one Agent Substrate install.

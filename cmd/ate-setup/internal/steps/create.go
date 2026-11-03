@@ -102,16 +102,17 @@ func (e *Env) EnsureEgressMITMCAPoolSecret(ctx context.Context) error {
 // podcertificate controller issues from.
 func (e *Env) CreatePodCertificateControllerCAs(ctx context.Context) error {
 	log.Step("create_podcertificate_controller_cas")
-	if err := e.Kube.EnsureNamespace(ctx, NamespacePodCert); err != nil {
+	ns := e.PodCertNamespace()
+	if err := e.Kube.EnsureNamespace(ctx, ns); err != nil {
 		return err
 	}
-	if err := e.createCAPool(ctx, NamespacePodCert, SecretServiceDNSCA, localca.KeyTypeED25519); err != nil {
+	if err := e.createCAPool(ctx, ns, SecretServiceDNSCA, localca.KeyTypeED25519); err != nil {
 		return err
 	}
-	if err := e.createCAPool(ctx, NamespacePodCert, SecretPodIdentityCA, localca.KeyTypeED25519); err != nil {
+	if err := e.createCAPool(ctx, ns, SecretPodIdentityCA, localca.KeyTypeED25519); err != nil {
 		return err
 	}
-	return e.createCAPool(ctx, NamespacePodCert, SecretPostgresCA, localca.KeyTypeED25519)
+	return e.createCAPool(ctx, ns, SecretPostgresCA, localca.KeyTypeED25519)
 }
 
 // CreateActorIDCACertsSecret derives a certificate-only trust bundle from the

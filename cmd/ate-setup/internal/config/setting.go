@@ -88,6 +88,11 @@ var Registry = []Setting{
 		Usage:   "Namespace the control plane is installed into",
 	},
 	{
+		Key: "podcert.namespace", Env: "ATE_PODCERT_NAMESPACE", Flag: "podcert-namespace", Kind: KindString,
+		Default: "podcertificate-controller-system",
+		Usage:   "Namespace podcertificate-controller and its signer pools are in",
+	},
+	{
 		Key: "kubeconfig", Env: "KUBECONFIG", Flag: "kubeconfig", Kind: KindString,
 		Usage: "Path to the kubeconfig file",
 	},

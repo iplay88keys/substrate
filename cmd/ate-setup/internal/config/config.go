@@ -96,6 +96,11 @@ type Config struct {
 	// manifest-applying steps refuse any other value; see Env.RequireCanonicalNamespace.
 	Namespace string
 
+	// PodCertNamespace is the namespace podcertificate-controller and its
+	// signer pools are in, from ATE_PODCERT_NAMESPACE. Like Namespace, only the
+	// create steps accept a value other than the default.
+	PodCertNamespace string
+
 	// Kubeconfig and Context select the target cluster. Empty Context means
 	// "use the current context" (the KUBECTL_CONTEXT convention).
 	//

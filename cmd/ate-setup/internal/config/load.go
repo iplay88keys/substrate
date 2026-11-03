@@ -216,6 +216,7 @@ func buildConfig(root string, env map[string]string, r *Resolved) (*Config, erro
 		Root:              root,
 		Kind:              r.Bool("kindCluster.enabled"),
 		Namespace:         r.String("namespace"),
+		PodCertNamespace:  r.String("podcert.namespace"),
 		Kubeconfig:        kubeconfig,
 		Context:           r.String("context"),
 		ProjectID:         r.String("gcp.projectID"),

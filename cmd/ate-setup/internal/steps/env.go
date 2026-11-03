@@ -105,7 +105,27 @@ func (e *Env) RequireCanonicalNamespace(step string) error {
 	if ns := e.Namespace(); ns != NamespaceAteSystem {
 		return fmt.Errorf("%s cannot be used with ATE_NAMESPACE=%s: manifests/ate-install/ names %s literally; install into another namespace with a deployment that renders them, and use ate-setup only for the create steps", step, ns, NamespaceAteSystem)
 	}
+	return e.RequireCanonicalPodCertNamespace(step)
+}
+
+// RequireCanonicalPodCertNamespace refuses a step that applies
+// podcertificate-controller's manifest, which names NamespacePodCert
+// literally, when the signer pools are configured somewhere else.
+func (e *Env) RequireCanonicalPodCertNamespace(step string) error {
+	if ns := e.PodCertNamespace(); ns != NamespacePodCert {
+		return fmt.Errorf("%s cannot be used with ATE_PODCERT_NAMESPACE=%s: manifests/ate-install/ names %s literally; install into another namespace with a deployment that renders them, and use ate-setup only for the create steps", step, ns, NamespacePodCert)
+	}
 	return nil
+}
+
+// PodCertNamespace is the namespace podcertificate-controller and its signer
+// pools are in. It is Config.PodCertNamespace, which defaults to
+// NamespacePodCert.
+func (e *Env) PodCertNamespace() string {
+	if e.Cfg != nil && e.Cfg.PodCertNamespace != "" {
+		return e.Cfg.PodCertNamespace
+	}
+	return NamespacePodCert
 }
 
 // NewEnv connects to the cluster described by cfg.

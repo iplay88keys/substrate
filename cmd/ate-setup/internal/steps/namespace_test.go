@@ -52,16 +52,45 @@ func TestRequireCanonicalNamespace(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a relocated namespace and names both the step and the value", func(t *testing.T) {
-		e := &Env{Cfg: &config.Config{Namespace: "substrate-dev"}}
-		err := e.RequireCanonicalNamespace("deploy ate-system")
-		if err == nil {
-			t.Fatal("RequireCanonicalNamespace() = nil, want an error")
-		}
-		for _, want := range []string{"deploy ate-system", "substrate-dev", NamespaceAteSystem} {
-			if !strings.Contains(err.Error(), want) {
-				t.Errorf("error %q does not mention %q", err, want)
+	for _, tt := range []struct {
+		name      string
+		cfg       *config.Config
+		canonical string
+	}{
+		{"refuses a relocated namespace and names both the step and the value", &config.Config{Namespace: "substrate-dev"}, NamespaceAteSystem},
+		{"refuses a relocated podcert namespace and names both the step and the value", &config.Config{PodCertNamespace: "substrate-dev"}, NamespacePodCert},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e := &Env{Cfg: tt.cfg}
+			err := e.RequireCanonicalNamespace("deploy ate-system")
+			if err == nil {
+				t.Fatal("RequireCanonicalNamespace() = nil, want an error")
 			}
-		}
-	})
+			for _, want := range []string{"deploy ate-system", "substrate-dev", tt.canonical} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error %q does not mention %q", err, want)
+				}
+			}
+		})
+	}
+}
+
+func TestEnvPodCertNamespace(t *testing.T) {
+	tests := []struct {
+		name string
+		cfg  *config.Config
+		want string
+	}{
+		{"falls back to the canonical namespace when unset", &config.Config{}, NamespacePodCert},
+		{"uses the configured namespace", &config.Config{PodCertNamespace: "substrate-pc"}, "substrate-pc"},
+		{"tolerates a nil config", nil, NamespacePodCert},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := &Env{Cfg: tt.cfg}
+			if got := e.PodCertNamespace(); got != tt.want {
+				t.Errorf("PodCertNamespace() = %q, want %q", got, tt.want)
+			}
+		})
+	}
 }

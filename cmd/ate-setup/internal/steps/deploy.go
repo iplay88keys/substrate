@@ -233,6 +233,9 @@ func (e *Env) DeployAteSystem(ctx context.Context, opts DeployOptions) error {
 // reason: one apply means one rollout, and the rollout wait sees the pod that
 // will actually serve.
 func (e *Env) DeployPodCertificateController(ctx context.Context) error {
+	if err := e.RequireCanonicalPodCertNamespace("deploy podcertificate-controller"); err != nil {
+		return err
+	}
 	// The controller mounts every pool, so one that an older release did not
 	// create keeps the new pod in ContainerCreating.
 	if err := e.EnsurePodCertificateCAs(ctx); err != nil {
