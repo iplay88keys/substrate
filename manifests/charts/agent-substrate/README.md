@@ -48,4 +48,5 @@ Set ServiceAccount annotations, such as workload identity bindings, with `servic
 - The bundled PostgreSQL runs `setup.sql` from its `postStart` hook. `ate-setup` runs it with `kubectl exec`.
 - The chart owns `k8s-credential-provider-namespace-policy`. Set policies with `k8sCredentialProvider.namespacePolicies`. `ate-setup` creates it only when it is missing.
 - Workloads roll when their settings change, through checksum annotations.
+- `gvisor-default` has `helm.sh/resource-policy: keep`, so `helm uninstall` leaves it. Uninstalling it with the release would hang, as ate-controller clears its finalizer.
 - The agentgateway dataplane, the microVM SandboxConfig and `--additional-egress-extproc-service` are not supported.

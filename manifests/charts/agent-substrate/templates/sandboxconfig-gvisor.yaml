@@ -23,6 +23,10 @@ metadata:
   name: gvisor-default
   annotations:
     sandboxconfig.ate.dev/is-class-default: "true"
+    # helm uninstall would remove ate-controller, which clears this config's
+    # protection finalizer, along with the config, and wait on it forever.
+    # The config also outlives a release, as its WorkerPools may.
+    helm.sh/resource-policy: keep
 spec:
   sandboxClass: gvisor
   defaultVersion: v7
