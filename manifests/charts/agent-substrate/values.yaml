@@ -1,0 +1,149 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# images, preview, storage and telemetry are shared with agent-substrate-atelet.
+# Pass the same values file to both charts.
+
+images:
+  # Registry path that holds the component images.
+  repository: ghcr.io/agent-substrate/substrate
+  # Image tag. Empty means v<appVersion>, which is the release tag.
+  tag: ""
+
+# Preview gates every substrate component runs with, comma-separated.
+# ALL enables all.
+preview: ""
+
+storage:
+  # Object store backend for snapshots and sandbox assets: s3 or gcs. Required.
+  backend: ""
+  # Object store plugin image. Empty means the release's objectstore-plugin.
+  pluginImage: ""
+  # Extra environment for the object store plugin, such as the AWS_* variables
+  # for S3.
+  env: []
+  # Object store URI ate-api-server stores snapshots under. Required unless
+  # the PerTemplateSnapshotLocation preview gate is enabled.
+  snapshotLocation: ""
+  # Identity snapshot transfers run as, for backends that use one.
+  transferServiceAccount: ""
+
+# ate-otel-config is installed by agent-substrate-atelet. These values must
+# match it: workloads here roll when they change.
+telemetry:
+  otlpEndpoint: ""
+  workerExporters:
+    logs: ""
+    traces: ""
+    metrics: ""
+  env: {}
+
+auth:
+  # Service account token issuer ate-api-server trusts. Required. Find it with:
+  #   kubectl get --raw /.well-known/openid-configuration | jq -r .issuer
+  expectedJWTIssuer: ""
+  # iss claim of actor JWTs, as https://<host> with no path.
+  actorJWTIssuer: https://idp.ate-system.svc
+
+# Credential providers the egress gateway injects credentials from. Required.
+# [{name: k8s.io}] installs the bundled Kubernetes Secrets provider.
+# Other providers need an address, as host:port. [] turns injection off.
+credentialProviders: null
+
+k8sCredentialProvider:
+  # Namespaces each atespace may read Secrets from. Empty denies all, e.g.
+  #   - atespace: team-a
+  #     allowedNamespaces: [ns1]
+  namespacePolicies: []
+  resources: {}
+
+postgres:
+  # Run PostgreSQL in the cluster. Set false and set existingSecret to use an
+  # external database.
+  bundled: true
+  # Secret with ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING,
+  # ATE_API_POSTGRES_OWNER_CONNECTION_STRING and ATE_API_POSTGRES_SCHEMA.
+  existingSecret: ""
+  readWriteRole: substrate_readwrite
+  ownerRole: substrate_owner
+  # Maximum connections in ate-api-server's pool. Empty uses its default.
+  poolMaxConns: ""
+  resources:
+    requests:
+      cpu: "2"
+      memory: 1Gi
+    limits:
+      cpu: "16"
+      memory: 2Gi
+  tlsReloader:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+  # Fixed once the StatefulSet exists.
+  storage:
+    size: 500Gi
+    storageClassName: null
+
+# For each workload, null replicas or resources render nothing, which leaves
+# the field to another owner such as an autoscaler.
+apiServer:
+  # debug, info, warn or error.
+  logLevel: info
+  authz:
+    # Comma-separated principals that always hold owner on global:root.
+    # The default is the shared ate-client ServiceAccount, so anyone who can
+    # mint a token for it is a global owner. For a shared or production
+    # install, set your operators' own principals. See docs/guides/authorization.md.
+    bootstrapOwners: system:serviceaccount:ate-system:ate-client
+    # SPIFFE IDs that hold the egress_gateway role next to atenet-egress.
+    egressGatewayExtraSPIFFEIDs: []
+  replicas: 2
+  resources: {}
+  objectstorePlugin:
+    resources: {}
+  pdb:
+    maxUnavailable: 1
+
+idpServer:
+  replicas: 2
+  resources: {}
+  pdb:
+    maxUnavailable: 1
+
+controller:
+  replicas: 1
+  resources: {}
+
+router:
+  # SPIFFE IDs of the clients the ingress router lets reach actors.
+  ingressAllowedSPIFFEIDs: []
+  replicas: 1
+  resources: {}
+  envoy:
+    resources: {}
+
+egress:
+  replicas: 1
+  sdsmint:
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        memory: 768Mi
+  envoy:
+    resources: {}
+  extProc:
+    resources: {}

@@ -1,0 +1,98 @@
+{{/*
+Copyright 2026 Google LLC
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/}}
+
+{{- /*
+The ate-api-server settings objects, which ate-setup creates through the API.
+See cmd/ate-setup/internal/steps/apienv.go and prereqs.go.
+*/}}
+{{- if ne .Release.Namespace "ate-system" }}
+{{- fail "install this chart in namespace ate-system" }}
+{{- end }}
+{{- if kindIs "invalid" .Values.credentialProviders }}
+{{- fail "credentialProviders is required: [{name: k8s.io}] uses the bundled Kubernetes Secrets provider, [] turns injection off" }}
+{{- end }}
+{{- $gates := splitList "," .Values.preview }}
+{{- if and (not .Values.storage.snapshotLocation) (not (has "ALL" $gates)) (not (has "PerTemplateSnapshotLocation" $gates)) }}
+{{- fail "storage.snapshotLocation is required unless the PerTemplateSnapshotLocation preview gate is enabled" }}
+{{- end }}
+{{- $pg := .Values.postgres }}
+{{- if and $pg.bundled $pg.existingSecret }}
+{{- fail "postgres.existingSecret is for an external database: set postgres.bundled=false" }}
+{{- end }}
+{{- if and (not $pg.bundled) (not $pg.existingSecret) }}
+{{- fail "an external database needs postgres.existingSecret" }}
+{{- end }}
+{{- if and $pg.bundled (or (ne $pg.readWriteRole "substrate_readwrite") (ne $pg.ownerRole "substrate_owner")) }}
+{{- fail "bundled PostgreSQL requires roles substrate_readwrite and substrate_owner" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ate-api-config
+  namespace: ate-system
+data:
+  apiconfig.textproto: |
+    logging: {
+      level: {{ .Values.apiServer.logLevel | quote }}
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ate-api-authentication
+  namespace: ate-system
+data:
+  authentication.yaml: |-
+    jwtProviders:
+    - name: kubernetes
+      issuer: {{ required "auth.expectedJWTIssuer is required: kubectl get --raw /.well-known/openid-configuration | jq -r .issuer" .Values.auth.expectedJWTIssuer }}
+      audiences: [api.ate-system.svc]
+      {{- if has .Values.auth.expectedJWTIssuer (list "https://kubernetes.default.svc" "https://kubernetes.default.svc.cluster.local") }}
+      certificateAuthorityFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+      discoveryTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+      {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ate-api-server-envvars
+  namespace: ate-system
+data:
+  ATE_API_ACTOR_JWT_ISSUER: {{ required "auth.actorJWTIssuer is required" .Values.auth.actorJWTIssuer | quote }}
+  ATE_API_POSTGRES_OWNER_ROLE: {{ $pg.ownerRole | quote }}
+  ATE_API_POSTGRES_READ_WRITE_ROLE: {{ $pg.readWriteRole | quote }}
+  {{- with $pg.poolMaxConns }}
+  ATE_API_POSTGRES_POOL_MAX_CONNS: {{ . | quote }}
+  {{- end }}
+  {{- with .Values.storage.snapshotLocation }}
+  ATE_API_SNAPSHOT_LOCATION: {{ . | quote }}
+  {{- end }}
+  {{- /* Written even when empty, so the plugin's argument is never the literal $(...). */}}
+  ATE_API_SNAPSHOT_TRANSFER_SERVICE_ACCOUNT: {{ .Values.storage.transferServiceAccount | quote }}
+{{- if $pg.bundled }}
+---
+{{- $dsn := "postgresql://%s@postgres.ate-system.svc:5432/atepg?sslmode=verify-full&sslrootcert=/run/servicedns.podcert.ate.dev/trust-bundle.pem&sslcert=/run/postgres.podcert.ate.dev/%s.pem&sslkey=/run/postgres.podcert.ate.dev/%s.pem" }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ate-api-server-secret-envvars
+  namespace: ate-system
+type: Opaque
+stringData:
+  ATE_API_POSTGRES_OWNER_CONNECTION_STRING: {{ printf $dsn "substrate_owner_user" "substrate_owner_user" "substrate_owner_user" | quote }}
+  ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING: {{ printf $dsn "substrate_readwrite_user" "substrate_readwrite_user" "substrate_readwrite_user" | quote }}
+  ATE_API_POSTGRES_SCHEMA: substrate
+{{- end }}

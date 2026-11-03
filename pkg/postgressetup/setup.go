@@ -61,6 +61,8 @@ func (c Config) PSQLArgs() []string {
 	}
 }
 
+//go:generate cp setup.sql ../../manifests/charts/agent-substrate/files/postgres-setup.sql
+
 //go:embed setup.sql
 var sql string
 
