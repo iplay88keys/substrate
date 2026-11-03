@@ -1,0 +1,31 @@
+{{/*
+Copyright 2026 Google LLC
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/}}
+
+{{- /*
+The CRDs are templates, not crds/ files, so that helm upgrade updates them.
+keep stops helm uninstall from deleting them, which would delete every
+WorkerPool and SandboxConfig.
+*/}}
+{{- range $path, $_ := .Files.Glob "files/crds/*.yaml" }}
+{{- $crd := fromYaml ($.Files.Get $path) }}
+{{- if hasKey $crd "Error" }}
+{{- fail (printf "%s: %s" $path $crd.Error) }}
+{{- end }}
+{{- $annotations := merge (dict "helm.sh/resource-policy" "keep") (default dict $crd.metadata.annotations) }}
+{{- $_ := set $crd.metadata "annotations" $annotations }}
+---
+{{ toYaml $crd }}
+{{- end }}

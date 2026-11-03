@@ -15,6 +15,7 @@
 package v1
 
 //go:generate bash ../../../../../hack/run-tool.sh controller-gen crd:headerFile=../../../../../hack/boilerplate/sh.txt object:headerFile=../../../../../hack/boilerplate/go.txt paths="./" output:crd:dir="../../../../../manifests/ate-install/generated/"
+//go:generate bash ../../../../../hack/run-tool.sh controller-gen crd:headerFile=../../../../../hack/boilerplate/sh.txt paths="./" output:crd:dir="../../../../../manifests/charts/agent-substrate-crds/files/crds/"
 //go:generate bash ../../../../../hack/run-tool.sh client-gen --go-header-file=../../../../../hack/boilerplate/go.txt --clientset-name versioned --input-base go.ate.dev/substrate --input api/infra/k8s/ate/v1 --output-pkg go.ate.dev/substrate/pkg/client/clientset --output-dir ../../../../../pkg/client/clientset
 //go:generate bash ../../../../../hack/run-tool.sh lister-gen --go-header-file=../../../../../hack/boilerplate/go.txt --output-pkg go.ate.dev/substrate/pkg/client/listers --output-dir ../../../../../pkg/client/listers go.ate.dev/substrate/api/infra/k8s/ate/v1
 //go:generate bash ../../../../../hack/run-tool.sh informer-gen --go-header-file=../../../../../hack/boilerplate/go.txt --versioned-clientset-package go.ate.dev/substrate/pkg/client/clientset/versioned --listers-package go.ate.dev/substrate/pkg/client/listers --output-pkg go.ate.dev/substrate/pkg/client/informers --output-dir ../../../../../pkg/client/informers go.ate.dev/substrate/api/infra/k8s/ate/v1

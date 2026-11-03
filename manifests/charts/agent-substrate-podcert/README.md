@@ -1,0 +1,30 @@
+# agent-substrate-podcert
+
+Installs `podcertificate-controller`, which signs the certificates Agent Substrate components present to each other.
+
+The cluster must serve the PodCertificateRequest and ClusterTrustBundle APIs.
+
+## Install
+
+The controller reads three signer pools from Secrets in its namespace: `service-dns-ca-pool`, `pod-identity-ca-pool` and `postgres-ca-pool`. The chart does not create them. Create them first:
+
+```sh
+go run ./cmd/ate-setup create podcertificate-controller-cas --context <context>
+```
+
+Then install the chart. It must run in `podcertificate-controller-system`:
+
+```sh
+helm install agent-substrate-podcert manifests/charts/agent-substrate-podcert \
+  --namespace podcertificate-controller-system --create-namespace \
+  --set images.tag=<tag>
+```
+
+## Values
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `images.repository` | `ghcr.io/agent-substrate/substrate` | Registry path that holds the component images. |
+| `images.tag` | `v<appVersion>` | Image tag. Required for a chart that is not from a release. |
+| `podcertController.replicas` | `1` | `null` leaves the field to another owner. |
+| `podcertController.resources` | `{}` | Container resources. Empty sets none. |
