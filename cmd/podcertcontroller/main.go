@@ -92,6 +92,12 @@ var (
 		"Namespace whose ate-api-server service account may request PostgreSQL login certificates",
 	)
 
+	postgresClients = pflag.StringArray(
+		"postgres-client",
+		nil,
+		"Another service account that may request PostgreSQL login certificates, as namespace/service-account=username[,username]. May be repeated.",
+	)
+
 	workersPerSigner = pflag.Int(
 		"workers-per-signer",
 		1,
@@ -205,7 +211,16 @@ func main() {
 		slog.ErrorContext(ctx, "Error loading PostgreSQL CA pool state", slog.Any("err", err))
 		os.Exit(1)
 	}
-	postgresSignerController := signercontroller.New(clock.RealClock{}, postgressigner.NewImpl(*postgresClientNamespace, postgresCAPool, pcrClient), hasher, pcrClient, trustBundles)
+	var additionalPostgresClients []postgressigner.Client
+	for _, value := range *postgresClients {
+		client, err := postgressigner.ParseClient(value)
+		if err != nil {
+			slog.ErrorContext(ctx, "Invalid --postgres-client", slog.String("value", value), slog.Any("err", err))
+			os.Exit(1)
+		}
+		additionalPostgresClients = append(additionalPostgresClients, client)
+	}
+	postgresSignerController := signercontroller.New(clock.RealClock{}, postgressigner.NewImpl(*postgresClientNamespace, postgresCAPool, pcrClient, additionalPostgresClients...), hasher, pcrClient, trustBundles)
 	go postgresSignerController.Run(ctx, *workersPerSigner)
 	go pcrClient.Informer().Run(ctx.Done())
 	go serviceDNSSignerController.Run(ctx, *workersPerSigner)

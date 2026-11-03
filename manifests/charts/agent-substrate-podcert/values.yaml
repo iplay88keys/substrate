@@ -33,6 +33,10 @@ podcertController:
   # Namespace of the ate-api-server that may request bundled PostgreSQL login
   # certificates: the namespace of the agent-substrate chart.
   postgresClientNamespace: ate-system
+  # Other service accounts that may request PostgreSQL login certificates,
+  # each as namespace/service-account=username[,username]. The database must
+  # accept these logins by certificate.
+  postgresClients: []
   # Worker goroutines per signer.
   workersPerSigner: 1
   # Kubernetes API client rate limits. Empty uses the controller's defaults.

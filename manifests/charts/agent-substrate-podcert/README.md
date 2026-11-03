@@ -33,6 +33,7 @@ helm install agent-substrate-podcert manifests/charts/agent-substrate-podcert \
 | `preview` | `""` | Preview gates, comma-separated. `ALL` enables all. |
 | `podcertController.replicas` | `1` | `null` leaves the field to another owner. |
 | `podcertController.postgresClientNamespace` | `ate-system` | Namespace of the ate-api-server that may request PostgreSQL login certificates. |
+| `podcertController.postgresClients` | `[]` | Other service accounts that may request PostgreSQL login certificates, each as `namespace/service-account=username[,username]`. |
 | `podcertController.workersPerSigner` | `1` | Worker goroutines per signer. |
 | `podcertController.kubeAPIQPS`, `podcertController.kubeAPIBurst` | `""` | Kubernetes API client rate limits. Empty uses the controller's defaults. |
 | `podcertController.resources` | `{}` | Container resources. Empty sets none. |

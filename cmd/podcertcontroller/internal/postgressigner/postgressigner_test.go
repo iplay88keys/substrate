@@ -45,6 +45,7 @@ func TestMakeCert(t *testing.T) {
 		wantDenied, wantError, failUpdate bool
 		lifetime                          time.Duration
 		wantUsername                      string
+		additionalClients                 []Client
 	}{
 		{name: "runtime login", lifetime: 24 * time.Hour},
 		{name: "owner login", lifetime: 24 * time.Hour, wantUsername: postgressetup.OwnerUser, mutate: func(p *certsv1beta1.PodCertificateRequest) {
@@ -61,6 +62,23 @@ func TestMakeCert(t *testing.T) {
 		{name: "wrong service account after relocation", namespace: "team-a-substrate", wantDenied: true, mutate: func(p *certsv1beta1.PodCertificateRequest) {
 			p.Namespace = "team-a-substrate"
 			p.Spec.ServiceAccountName = "default"
+		}},
+		{name: "additional client", lifetime: 24 * time.Hour, wantUsername: "application_user", additionalClients: []Client{{Namespace: "application", ServiceAccount: "controller", Usernames: []string{"application_user"}}}, mutate: func(p *certsv1beta1.PodCertificateRequest) {
+			p.Namespace = "application"
+			p.Spec.ServiceAccountName = "controller"
+			p.Spec.UnverifiedUserAnnotations[UsernameAnnotation] = "application_user"
+		}},
+		{name: "additional client denied a bundled login", wantDenied: true, additionalClients: []Client{{Namespace: "application", ServiceAccount: "controller", Usernames: []string{"application_user"}}}, mutate: func(p *certsv1beta1.PodCertificateRequest) {
+			p.Namespace = "application"
+			p.Spec.ServiceAccountName = "controller"
+		}},
+		{name: "additional client denied in another namespace", wantDenied: true, additionalClients: []Client{{Namespace: "application", ServiceAccount: "controller", Usernames: []string{"application_user"}}}, mutate: func(p *certsv1beta1.PodCertificateRequest) {
+			p.Namespace = "other"
+			p.Spec.ServiceAccountName = "controller"
+			p.Spec.UnverifiedUserAnnotations[UsernameAnnotation] = "application_user"
+		}},
+		{name: "additional usernames for ate-api-server", lifetime: 24 * time.Hour, wantUsername: "extra_user", additionalClients: []Client{{Namespace: "ate-system", ServiceAccount: "ate-api-server", Usernames: []string{"extra_user"}}}, mutate: func(p *certsv1beta1.PodCertificateRequest) {
+			p.Spec.UnverifiedUserAnnotations[UsernameAnnotation] = "extra_user"
 		}},
 		{name: "missing username", wantDenied: true, mutate: func(p *certsv1beta1.PodCertificateRequest) { p.Spec.UnverifiedUserAnnotations = nil }},
 		{name: "administrator username", wantDenied: true, mutate: func(p *certsv1beta1.PodCertificateRequest) {
@@ -136,7 +154,7 @@ func TestMakeCert(t *testing.T) {
 			if namespace == "" {
 				namespace = installdefaults.SystemNamespace
 			}
-			impl := NewImpl(namespace, &localca.ConcretePool{CAs: []*localca.CA{ca}}, client)
+			impl := NewImpl(namespace, &localca.ConcretePool{CAs: []*localca.CA{ca}}, client, tc.additionalClients...)
 			err = impl.MakeCert(t.Context(), pcr)
 
 			if (err != nil) != tc.wantError {
@@ -225,5 +243,20 @@ func TestDesiredClusterTrustBundles(t *testing.T) {
 	}
 	if bundle.Spec.TrustBundle != want {
 		t.Fatal("trust bundle does not contain both roots")
+	}
+}
+
+func TestParseClient(t *testing.T) {
+	client, err := ParseClient("application/controller=owner_user,runtime_user")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if client.Namespace != "application" || client.ServiceAccount != "controller" || !slices.Equal(client.Usernames, []string{"owner_user", "runtime_user"}) {
+		t.Fatalf("unexpected client: %+v", client)
+	}
+	for _, value := range []string{"", "application", "application/controller", "/controller=user", "application/=user", "application/controller=", "application/controller=a,,b", "a/b/c=user"} {
+		if _, err := ParseClient(value); err == nil {
+			t.Errorf("ParseClient(%q) succeeded", value)
+		}
 	}
 }
