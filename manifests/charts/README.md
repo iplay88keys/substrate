@@ -13,6 +13,8 @@ The charts have no Namespace objects. Install with `--create-namespace`.
 
 `agent-substrate-atelet` and `agent-substrate` share `images`, `preview`, `storage` and `telemetry`. Pass the same values file to both.
 
+For large clusters, also pass [values-large.yaml](values-large.yaml) to every chart, after your own values file. It matches `ate-setup --cluster-size=size10` and assumes a node dedicated to the bundled PostgreSQL.
+
 The charts that run images also read three `global` values. Following common Helm practice, a parent chart sets them once for all of its subcharts:
 
 | Value | Description |

@@ -26,12 +26,16 @@ metadata:
   namespace: ate-system
 data:
   postgresql.conf: |
+    {{- with .Values.postgres.config }}
+    {{- . | nindent 4 }}
+    {{- else }}
     listen_addresses = '*'
     ssl = on
     ssl_cert_file = '/run/servicedns.podcert.ate.dev/credential-bundle.pem'
     ssl_key_file = '/run/servicedns.podcert.ate.dev/credential-bundle.pem'
     ssl_ca_file = '/run/postgres.podcert.ate.dev/trust-bundle.pem'
     hba_file = '/etc/postgresql/pg_hba.conf'
+    {{- end }}
   pg_hba.conf: |
     # Local socket access is limited to processes in this pod and is used by
     # health checks, the workload's idempotent database bootstrap, and the
@@ -108,6 +112,10 @@ spec:
     metadata:
       labels:
         app: postgres
+      {{- with .Values.postgres.config }}
+      annotations:
+        checksum/postgres-config: {{ . | sha256sum }}
+      {{- end }}
     spec:
       {{- include "agent-substrate.imagePullSecrets" . }}
       securityContext:

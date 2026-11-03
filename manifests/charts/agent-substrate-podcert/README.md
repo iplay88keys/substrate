@@ -30,5 +30,7 @@ helm install agent-substrate-podcert manifests/charts/agent-substrate-podcert \
 | `images.pullPolicy` | `""` | Pull policy for every container. Empty uses `global.imagePullPolicy`. |
 | `preview` | `""` | Preview gates, comma-separated. `ALL` enables all. |
 | `podcertController.replicas` | `1` | `null` leaves the field to another owner. |
+| `podcertController.workersPerSigner` | `1` | Worker goroutines per signer. |
+| `podcertController.kubeAPIQPS`, `podcertController.kubeAPIBurst` | `""` | Kubernetes API client rate limits. Empty uses the controller's defaults. |
 | `podcertController.resources` | `{}` | Container resources. Empty sets none. |
 | `serviceAccounts.<name>.annotations` | `{}` | Annotations for the named ServiceAccount, such as workload identity bindings. |

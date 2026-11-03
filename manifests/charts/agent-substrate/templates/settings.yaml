@@ -93,6 +93,10 @@ metadata:
 type: Opaque
 stringData:
   ATE_API_POSTGRES_OWNER_CONNECTION_STRING: {{ printf $dsn "substrate_owner_user" "substrate_owner_user" "substrate_owner_user" | quote }}
-  ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING: {{ printf $dsn "substrate_readwrite_user" "substrate_readwrite_user" "substrate_readwrite_user" | quote }}
+  {{- $readWrite := printf $dsn "substrate_readwrite_user" "substrate_readwrite_user" "substrate_readwrite_user" }}
+  {{- with $pg.poolMinConns }}
+  {{- $readWrite = printf "%s&pool_min_conns=%v" $readWrite . }}
+  {{- end }}
+  ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING: {{ $readWrite | quote }}
   ATE_API_POSTGRES_SCHEMA: substrate
 {{- end }}

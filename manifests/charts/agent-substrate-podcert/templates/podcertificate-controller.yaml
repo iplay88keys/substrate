@@ -171,6 +171,12 @@ spec:
         - --postgres-ca-pool=/run/ca-state/postgres-pool.json
         - --postgres-client-namespace=ate-system
         - --workers-per-signer=$(WORKERS_PER_SIGNER)
+        {{- with .Values.podcertController.kubeAPIQPS }}
+        - --kube-api-qps={{ . }}
+        {{- end }}
+        {{- with .Values.podcertController.kubeAPIBurst }}
+        - --kube-api-burst={{ . }}
+        {{- end }}
         - --preview={{ .Values.preview }}
         env:
         - name: POD_NAMESPACE
@@ -186,7 +192,7 @@ spec:
             fieldRef:
               fieldPath: metadata.uid
         - name: WORKERS_PER_SIGNER
-          value: "1"
+          value: {{ .Values.podcertController.workersPerSigner | quote }}
         volumeMounts:
         - name: "ca-state"
           mountPath: "/run/ca-state"

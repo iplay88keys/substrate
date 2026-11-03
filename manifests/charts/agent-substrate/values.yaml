@@ -86,6 +86,12 @@ postgres:
   ownerRole: substrate_owner
   # Maximum connections in ate-api-server's pool. Empty uses its default.
   poolMaxConns: ""
+  # Minimum connections in ate-api-server's pool to the bundled PostgreSQL.
+  # Empty uses its default.
+  poolMinConns: ""
+  # postgresql.conf for the bundled PostgreSQL. Empty uses the chart's. Keep
+  # the TLS and hba_file settings of the chart's copy.
+  config: ""
   resources:
     requests:
       cpu: "2"

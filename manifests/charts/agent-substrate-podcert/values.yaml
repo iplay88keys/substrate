@@ -30,6 +30,11 @@ preview: ""
 podcertController:
   # null leaves the field to another owner, such as an autoscaler.
   replicas: 1
+  # Worker goroutines per signer.
+  workersPerSigner: 1
+  # Kubernetes API client rate limits. Empty uses the controller's defaults.
+  kubeAPIQPS: ""
+  kubeAPIBurst: ""
   resources: {}
 
 # Annotations for each ServiceAccount, keyed by its name, such as workload
