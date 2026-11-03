@@ -67,8 +67,12 @@ atelet:
     enabled: false
     # Host directory that holds the provider binaries.
     binDir: ""
-    # Host path of the kubelet's credential provider config file.
+    # Host path of the kubelet's credential provider config file. Set this or
+    # config.
     configFile: ""
+    # The credential provider config itself, for nodes whose image owns the
+    # kubelet's copy, or when atelet needs a different provider environment.
+    config: ""
 
 # Annotations for each ServiceAccount, keyed by its name, such as workload
 # identity bindings. Entries for another chart's ServiceAccounts are ignored.

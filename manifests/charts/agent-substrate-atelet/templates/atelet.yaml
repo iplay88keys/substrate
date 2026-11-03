@@ -135,6 +135,9 @@ spec:
         app: atelet
       annotations:
         checksum/ate-otel-config: {{ toYaml .Values.telemetry | sha256sum }}
+        {{- with .Values.atelet.imageCredentialProvider.config }}
+        checksum/image-credential-provider: {{ . | sha256sum }}
+        {{- end }}
         prometheus.io/scrape: "true"
         prometheus.io/port: "9090"
     spec:
@@ -375,6 +378,9 @@ spec:
           readOnly: true
         - name: image-credential-provider-config
           mountPath: /run/image-credential-provider/config.yaml
+          {{- if .Values.atelet.imageCredentialProvider.config }}
+          subPath: config.yaml
+          {{- end }}
           readOnly: true
         {{- end }}
       volumes:
@@ -411,19 +417,29 @@ spec:
         hostPath:
           path: /dev
           type: Directory
-      {{- if .Values.atelet.imageCredentialProvider.enabled }}
+      {{- with .Values.atelet.imageCredentialProvider }}
+      {{- if .enabled }}
+      {{- if eq (empty .configFile) (empty .config) }}
+      {{- fail "atelet.imageCredentialProvider needs one of configFile and config" }}
+      {{- end }}
       # The kubelet's own credential provider bin dir and config. The bin dir
       # also holds the node's other kubelet-installed binaries -- the plugin
       # contract is directory-scoped, so a narrower mount would have to
       # hard-code the provider name and give up being cloud-agnostic.
       - name: image-credential-provider-bin
         hostPath:
-          path: {{ required "atelet.imageCredentialProvider.binDir is required" .Values.atelet.imageCredentialProvider.binDir }}
+          path: {{ required "atelet.imageCredentialProvider.binDir is required" .binDir }}
           type: DirectoryOrCreate
       - name: image-credential-provider-config
+        {{- if .config }}
+        configMap:
+          name: atelet-image-credential-provider
+        {{- else }}
         hostPath:
-          path: {{ required "atelet.imageCredentialProvider.configFile is required" .Values.atelet.imageCredentialProvider.configFile }}
+          path: {{ .configFile }}
           type: FileOrCreate
+        {{- end }}
+      {{- end }}
       {{- end }}
       # Identity for mutual TLS with the ate-apiserver. atelet is not behind a
       # Service, so it uses a podidentity (SPIFFE) cert rather than a servicedns
