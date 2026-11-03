@@ -16,13 +16,13 @@ limitations under the License.
 
 {{- /*
 Copied from manifests/ate-install/ate-controller.yaml, without the
-ate-system Namespace. Its RBAC is in generated/role.yaml.
+ate-system Namespace. Its RBAC is in ate-controller-rbac.yaml.
 */}}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: ate-client
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   {{- include "agent-substrate.serviceAccountAnnotations" (list "ate-client" .) }}
   labels:
     apps: ate-client
@@ -32,7 +32,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: ate-controller
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   {{- include "agent-substrate.serviceAccountAnnotations" (list "ate-controller" .) }}
   labels:
     apps: ate-controller
@@ -45,7 +45,7 @@ metadata:
 subjects:
 - kind: ServiceAccount
   name: ate-controller
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: ClusterRole
   name: ate-controller
@@ -55,11 +55,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: ate-controller
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 subjects:
 - kind: ServiceAccount
   name: ate-controller
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: Role
   name: ate-controller
@@ -71,7 +71,7 @@ kind: Service
 apiVersion: v1
 metadata:
   name: ate-controller
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   labels:
     app: ate-controller
 spec:
@@ -89,7 +89,7 @@ kind: Deployment
 apiVersion: apps/v1
 metadata:
   name: ate-controller
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 spec:
   {{- if not (kindIs "invalid" .Values.controller.replicas) }}
   replicas: {{ .Values.controller.replicas }}
@@ -118,6 +118,9 @@ spec:
         - --ateapi-ca-file=/run/servicedns-ca/trust-bundle.pem
         - --ateapi-client-cert=/run/podidentity.podcert.ate.dev/credential-bundle.pem
         - --dns-egress-policy=enforce-in-atunnel
+        {{- if ne .Release.Namespace "ate-system" }}
+        - --ateapi-conn-spec=k8s:///api.{{ .Release.Namespace }}.svc:443
+        {{- end }}
         - --preview={{ .Values.preview }}
         securityContext:
           allowPrivilegeEscalation: false

@@ -30,6 +30,9 @@ preview: ""
 podcertController:
   # null leaves the field to another owner, such as an autoscaler.
   replicas: 1
+  # Namespace of the ate-api-server that may request bundled PostgreSQL login
+  # certificates: the namespace of the agent-substrate chart.
+  postgresClientNamespace: ate-system
   # Worker goroutines per signer.
   workersPerSigner: 1
   # Kubernetes API client rate limits. Empty uses the controller's defaults.

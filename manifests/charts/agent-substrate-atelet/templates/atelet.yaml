@@ -18,15 +18,12 @@ limitations under the License.
 Copied from manifests/ate-install/atelet.yaml. The chart has no Namespace
 object: install it with --create-namespace.
 */}}
-{{- if ne .Release.Namespace "ate-system" }}
-{{- fail "install this chart in namespace ate-system" }}
-{{- end }}
 # 1. Create Service Account
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: atelet
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   {{- include "agent-substrate.serviceAccountAnnotations" (list "atelet" .) }}
 ---
 # 2. Define Permissions
@@ -74,7 +71,7 @@ metadata:
 subjects:
 - kind: ServiceAccount
   name: atelet
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: ClusterRole
   name: atelet
@@ -85,7 +82,7 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: atelet-endpointslices
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 rules:
 - apiGroups: ["discovery.k8s.io"]
   resources: ["endpointslices"]
@@ -95,11 +92,11 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: atelet-endpointslices
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 subjects:
 - kind: ServiceAccount
   name: atelet
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 roleRef:
   kind: Role
   name: atelet-endpointslices
@@ -122,7 +119,7 @@ apiVersion: apps/v1
 kind: DaemonSet
 metadata:
   name: atelet
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   labels:
     app: atelet
 spec:
@@ -265,6 +262,10 @@ spec:
         - --drain-delay=0s
         - --drain-timeout=5m
         - --objectstore-plugin-socket=/run/objectstore-plugin/node.sock
+        {{- if ne .Release.Namespace "ate-system" }}
+        - --ateapi-address=k8s:///api.{{ .Release.Namespace }}.svc:443
+        - --ateapi-server-name=api.{{ .Release.Namespace }}.svc
+        {{- end }}
         - --preview={{ .Values.preview }}
         {{- with .Values.atelet.extraArgs }}
         {{- toYaml . | nindent 8 }}

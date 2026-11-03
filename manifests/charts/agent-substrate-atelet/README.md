@@ -6,7 +6,7 @@ Install `agent-substrate-podcert` and `agent-substrate-crds` first.
 
 ## Install
 
-The chart must run in `ate-system`. Pass the same values file to `agent-substrate`, because `images`, `preview`, `storage` and `telemetry` are shared:
+Install it in the namespace you install `agent-substrate` in. Pass the same values file to `agent-substrate`, because `images`, `preview`, `storage` and `telemetry` are shared:
 
 ```sh
 helm install agent-substrate-atelet manifests/charts/agent-substrate-atelet \

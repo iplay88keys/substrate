@@ -87,3 +87,40 @@ global.imagePullPolicy when it is empty. Usage, after a container's image line:
         imagePullPolicy: {{ . }}
 {{- end }}
 {{- end -}}
+
+{{- /*
+agent-substrate.actorJWTIssuer is auth.actorJWTIssuer, or the in-cluster
+ate-idp-server Service when it is empty.
+*/}}
+{{- define "agent-substrate.actorJWTIssuer" -}}
+{{- .Values.auth.actorJWTIssuer | default (printf "https://idp.%s.svc" .Release.Namespace) -}}
+{{- end -}}
+
+{{- /*
+agent-substrate.bootstrapOwners is apiServer.authz.bootstrapOwners, or the
+ate-client ServiceAccount when it is empty.
+*/}}
+{{- define "agent-substrate.bootstrapOwners" -}}
+{{- .Values.apiServer.authz.bootstrapOwners | default (printf "system:serviceaccount:%s:ate-client" .Release.Namespace) -}}
+{{- end -}}
+
+{{- /*
+References for charts that include agent-substrate. Helm shares named
+templates with the parent chart, which calls them with its own context:
+  {{ include "agent-substrate.apiAddress" . }}
+*/}}
+{{- define "agent-substrate.apiAddress" -}}
+api.{{ .Release.Namespace }}.svc:443
+{{- end -}}
+
+{{- define "agent-substrate.routerAddress" -}}
+atenet-router.{{ .Release.Namespace }}.svc:443
+{{- end -}}
+
+{{- define "agent-substrate.apiServerServiceAccount" -}}
+system:serviceaccount:{{ .Release.Namespace }}:ate-api-server
+{{- end -}}
+
+{{- define "agent-substrate.clientServiceAccount" -}}
+system:serviceaccount:{{ .Release.Namespace }}:ate-client
+{{- end -}}

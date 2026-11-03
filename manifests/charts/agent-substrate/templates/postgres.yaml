@@ -23,7 +23,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: postgres-config
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 data:
   postgresql.conf: |
     {{- with .Values.postgres.config }}
@@ -87,7 +87,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: postgres
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 spec:
   clusterIP: None
   selector:
@@ -101,7 +101,7 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: postgres
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 spec:
   serviceName: postgres
   replicas: 1
@@ -297,7 +297,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: postgres-setup
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 data:
   setup.sql: |
     {{- .Files.Get "files/postgres-setup.sql" | nindent 4 }}

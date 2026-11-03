@@ -23,7 +23,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: atenet-egress
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   {{- include "agent-substrate.serviceAccountAnnotations" (list "atenet-egress" .) }}
 #
 # No RBAC is bound to this ServiceAccount on purpose: the ext_proc sidecar runs
@@ -35,7 +35,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: atenet-egress
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 data:
   envoy.yaml: |
     # Requires Envoy 1.37 or newer: on_demand_secret and cert_mappers.sni do not
@@ -1159,7 +1159,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: atenet-egress
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
   labels:
     app: atenet-egress
 spec:
@@ -1382,10 +1382,10 @@ spec:
         args:
         - router
         - --mode=egress
-        - --namespace=ate-system
+        - --namespace={{ .Release.Namespace }}
         - --port-extproc=50051
         - --extproc-address=127.0.0.1
-        - --ateapi-address=dns:///api.ate-system.svc:443
+        - --ateapi-address=dns:///api.{{ .Release.Namespace }}.svc:443
         - --ateapi-ca-file=/run/servicedns.podcert.ate.dev/trust-bundle.pem
         - --ateapi-client-cert=/run/podidentity.podcert.ate.dev/credential-bundle.pem
         # Same bundle Envoy validates the handshake against. The handler
@@ -1409,7 +1409,7 @@ spec:
         # requires an injection is denied (see egress.applyEffects).
         {{- range .Values.credentialProviders }}
         - --credential-provider-name={{ .name }}
-        {{- $address := .address | default (ternary "k8s-credential-provider.ate-system.svc:50051" "" (eq .name "k8s.io")) }}
+        {{- $address := .address | default (ternary (printf "k8s-credential-provider.%s.svc:50051" $.Release.Namespace) "" (eq .name "k8s.io")) }}
         {{- if not $address }}{{ fail (printf "credentialProviders: %s needs an address" .name) }}{{ end }}
         - --credential-provider-address={{ $address }}
         - --credential-provider-server-name={{ regexReplaceAll ":[^:]*$" $address "" }}
@@ -1529,7 +1529,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: atenet-egress
-  namespace: ate-system
+  namespace: {{ .Release.Namespace }}
 spec:
   type: ClusterIP
   ipFamilyPolicy: PreferDualStack

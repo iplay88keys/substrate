@@ -1,6 +1,6 @@
 # agent-substrate
 
-Installs the rest of Agent Substrate in `ate-system`: ate-api-server, ate-idp-server, ate-controller, atenet-router, atenet-egress, the bundled PostgreSQL, the Kubernetes Secrets credential provider, the default SandboxConfig and the NetworkPolicies. It also installs the ate-api-server settings objects, which `ate-setup` creates through the API.
+Installs the rest of Agent Substrate, in the namespace of `agent-substrate-atelet`: ate-api-server, ate-idp-server, ate-controller, atenet-router, atenet-egress, the bundled PostgreSQL, the Kubernetes Secrets credential provider, the default SandboxConfig and the NetworkPolicies. It also installs the ate-api-server settings objects, which `ate-setup` creates through the API.
 
 Install `agent-substrate-podcert`, `agent-substrate-crds` and `agent-substrate-atelet` first. See [the charts README](../README.md).
 

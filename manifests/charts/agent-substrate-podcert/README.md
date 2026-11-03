@@ -12,7 +12,7 @@ The controller reads three signer pools from Secrets in its namespace: `service-
 go run ./cmd/ate-setup create podcertificate-controller-cas --context <context>
 ```
 
-Then install the chart. It must run in `podcertificate-controller-system`:
+Then install the chart. The pools must be in its namespace:
 
 ```sh
 helm install agent-substrate-podcert manifests/charts/agent-substrate-podcert \
@@ -30,6 +30,7 @@ helm install agent-substrate-podcert manifests/charts/agent-substrate-podcert \
 | `images.pullPolicy` | `""` | Pull policy for every container. Empty uses `global.imagePullPolicy`. |
 | `preview` | `""` | Preview gates, comma-separated. `ALL` enables all. |
 | `podcertController.replicas` | `1` | `null` leaves the field to another owner. |
+| `podcertController.postgresClientNamespace` | `ate-system` | Namespace of the ate-api-server that may request PostgreSQL login certificates. |
 | `podcertController.workersPerSigner` | `1` | Worker goroutines per signer. |
 | `podcertController.kubeAPIQPS`, `podcertController.kubeAPIBurst` | `""` | Kubernetes API client rate limits. Empty uses the controller's defaults. |
 | `podcertController.resources` | `{}` | Container resources. Empty sets none. |

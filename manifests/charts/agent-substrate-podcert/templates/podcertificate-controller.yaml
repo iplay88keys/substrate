@@ -18,14 +18,11 @@ limitations under the License.
 Copied from manifests/ate-install/pod-certificate-controller.yaml. The chart
 has no Namespace object: install it with --create-namespace.
 */}}
-{{- if ne .Release.Namespace "podcertificate-controller-system" }}
-{{- fail "install this chart in namespace podcertificate-controller-system" }}
-{{- end }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: podcertificate-controller
-  namespace: podcertificate-controller-system
+  namespace: {{ .Release.Namespace }}
   {{- include "agent-substrate.serviceAccountAnnotations" (list "podcertificate-controller" .) }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
@@ -97,13 +94,13 @@ roleRef:
   name: podcert-ate-dev-signer
 subjects:
 - kind: ServiceAccount
-  namespace: podcertificate-controller-system
+  namespace: {{ .Release.Namespace }}
   name: podcertificate-controller
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  namespace: podcertificate-controller-system
+  namespace: {{ .Release.Namespace }}
   name: coordinator
 rules:
 - apiGroups:
@@ -122,21 +119,21 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: podcertificate-controller-is-a-coordinator
-  namespace: podcertificate-controller-system
+  namespace: {{ .Release.Namespace }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: coordinator
 subjects:
 - kind: ServiceAccount
-  namespace: podcertificate-controller-system
+  namespace: {{ .Release.Namespace }}
   name: podcertificate-controller
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: podcertificate-controller
-  namespace: podcertificate-controller-system
+  namespace: {{ .Release.Namespace }}
   labels:
     app: podcertificate-controller
 spec:
@@ -169,7 +166,7 @@ spec:
         - --service-dns-ca-pool=/run/ca-state/service-dns-pool.json
         - --pod-identity-ca-pool=/run/ca-state/pod-identity-pool.json
         - --postgres-ca-pool=/run/ca-state/postgres-pool.json
-        - --postgres-client-namespace=ate-system
+        - --postgres-client-namespace={{ .Values.podcertController.postgresClientNamespace }}
         - --workers-per-signer=$(WORKERS_PER_SIGNER)
         {{- with .Values.podcertController.kubeAPIQPS }}
         - --kube-api-qps={{ . }}
