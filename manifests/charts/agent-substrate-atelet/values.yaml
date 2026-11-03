@@ -51,6 +51,12 @@ telemetry:
   env: {}
 
 atelet:
+  # Arguments appended after the chart's, such as
+  # --localhost-registry-replacement=kind-registry:5000 on kind. A repeated
+  # flag overrides the chart's value.
+  extraArgs: []
+  # Environment variables appended to atelet's.
+  extraEnv: []
   # null or {} sets no resources.
   resources:
     requests:

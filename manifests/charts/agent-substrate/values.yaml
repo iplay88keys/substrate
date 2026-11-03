@@ -116,6 +116,9 @@ apiServer:
     bootstrapOwners: system:serviceaccount:ate-system:ate-client
     # SPIFFE IDs that hold the egress_gateway role next to atenet-egress.
     egressGatewayExtraSPIFFEIDs: []
+  # Arguments appended after the chart's. A repeated flag overrides the
+  # chart's value.
+  extraArgs: []
   replicas: 2
   resources: {}
   objectstorePlugin:

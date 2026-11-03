@@ -230,6 +230,9 @@ spec:
           - --egress-gateway-spiffe-id={{ . }}
           {{- end }}
           {{- end }}
+          {{- with .Values.apiServer.extraArgs }}
+          {{- toYaml . | nindent 10 }}
+          {{- end }}
         securityContext:
           allowPrivilegeEscalation: false
           runAsNonRoot: true

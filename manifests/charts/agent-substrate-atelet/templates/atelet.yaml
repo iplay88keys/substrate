@@ -266,6 +266,9 @@ spec:
         - --drain-timeout=5m
         - --objectstore-plugin-socket=/run/objectstore-plugin/node.sock
         - --preview={{ .Values.preview }}
+        {{- with .Values.atelet.extraArgs }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
         # atelet does no mounts, netlink, device, or namespace operations (those
         # live in the worker pod) — it only reads/writes the
         # /var/lib/ate hostPath as root. These capabilities exist because
@@ -323,6 +326,9 @@ spec:
               fieldPath: metadata.uid
         - name: OTEL_RESOURCE_ATTRIBUTES
           value: k8s.namespace.name=$(POD_NAMESPACE),k8s.pod.name=$(POD_NAME),k8s.pod.uid=$(POD_UID),k8s.node.name=$(NODE_NAME),service.instance.id=$(POD_UID)
+        {{- with .Values.atelet.extraEnv }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
         # OTLP exporter settings are shared by every control plane component;
         # see manifests/ate-install/ate-otel-config.yaml.
         envFrom:

@@ -31,6 +31,8 @@ atelet rolls one node at a time, and each node can take up to about 6 minutes. S
 | `telemetry.otlpEndpoint` | `""` | Sets `OTEL_EXPORTER_OTLP_ENDPOINT`. |
 | `telemetry.workerExporters.{logs,traces,metrics}` | `""` | Sets `ATE_WORKER_OTEL_{LOGS,TRACES,METRICS}_EXPORTER`. |
 | `telemetry.env` | `{}` | Extra `ate-otel-config` keys, such as standard `OTEL_*` variables. |
+| `atelet.extraArgs` | `[]` | Arguments appended after the chart's. A repeated flag overrides the chart's value. |
+| `atelet.extraEnv` | `[]` | Environment variables appended to atelet's. |
 | `atelet.resources` | 50m CPU, 128Mi memory requests | `null` or `{}` sets none. |
 | `atelet.objectstorePlugin.resources` | 50m CPU, 128Mi memory requests | `null` or `{}` sets none. |
 | `atelet.imageCredentialProvider.enabled` | `false` | Mounts the node's kubelet image credential provider into atelet. |
