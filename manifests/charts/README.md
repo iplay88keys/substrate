@@ -1,5 +1,7 @@
 # Helm charts
 
+These charts are maintained by hand until they can be generated from the rendered install. CI renders them and compares them with the manifests, but does not install, upgrade or roll them back.
+
 Agent Substrate installs as four charts. Install and upgrade them in this order, and wait for each one:
 
 1. [`agent-substrate-podcert`](agent-substrate-podcert/), in `podcertificate-controller-system` by default.
@@ -7,7 +9,13 @@ Agent Substrate installs as four charts. Install and upgrade them in this order,
 3. [`agent-substrate-atelet`](agent-substrate-atelet/), in `ate-system` by default.
 4. [`agent-substrate`](agent-substrate/), in the same namespace as `agent-substrate-atelet`.
 
-On an upgrade, update every WorkerPool's `spec.workerImage` after step 3 and before step 4. Roll back in the reverse order. See the [version skew policy](../../docs/reference/version-skew-policy.md).
+On an upgrade, update every WorkerPool's `spec.workerImage` after step 3 and before step 4. Roll back in the reverse order.
+
+This order differs from the [version skew policy](../../docs/reference/version-skew-policy.md)'s supported upgrade order:
+
+- The CRDs upgrade before atelet. The policy applies them with ate-controller, so atelet, the workers, ate-api-server and ate-controller run at N against the N+1 CRDs until step 4.
+- `agent-substrate` upgrades ate-api-server, ate-idp-server, ate-controller, atenet and the default SandboxConfig at once. ate-controller and atenet can be newer than ate-api-server while it rolls, which the policy does not allow.
+- Rolling back `agent-substrate` also rolls back the rest of the system bundle, which the policy leaves at N+1.
 
 The charts have no Namespace objects. Install with `--create-namespace`.
 
@@ -31,6 +39,8 @@ Charts that include `agent-substrate` can call these named templates for its add
 | `agent-substrate.clientServiceAccount` | `system:serviceaccount:<namespace>:ate-client` |
 | `agent-substrate.actorJWTIssuer` | `auth.actorJWTIssuer`, or `https://idp.<namespace>.svc` |
 
+The address and ServiceAccount helpers accept the parent chart's context. The issuer helper reads chart values, so call it with the subchart context: `include "agent-substrate.actorJWTIssuer" (index .Subcharts "agent-substrate")`.
+
 `agent-substrate-atelet` and `agent-substrate` share `images`, `preview`, `storage` and `telemetry`. Pass the same values file to both.
 
 For large clusters, also pass [values-large.yaml](values-large.yaml) to every chart, after your own values file. It matches `ate-setup --cluster-size=size10` and assumes a node dedicated to the bundled PostgreSQL.
@@ -45,7 +55,7 @@ The charts that run images also read three `global` values. Following common Hel
 
 ## Telemetry
 
-`agent-substrate-atelet` writes the `telemetry` values to the `ate-otel-config` ConfigMap. Every Substrate component in its namespace reads it. `telemetry.otlpEndpoint` sets the collector for every signal. Put other standard variables in `telemetry.env`:
+`agent-substrate-atelet` writes the `telemetry` values to the `ate-otel-config` ConfigMap. Every Substrate component that exports telemetry reads it. ate-idp-server exports none. `telemetry.otlpEndpoint` sets the collector for every signal. Put other standard variables in `telemetry.env`:
 
 | Variable | Values | Default |
 | --- | --- | --- |
@@ -58,3 +68,5 @@ The charts that run images also read three `global` values. Following common Hel
 ate-controller passes the sampler and metric export variables on to the workers. Workers take their exporters from `telemetry.workerExporters`, not from the variables above.
 
 atenet-router's Envoy sends its spans to the same endpoint. It needs a plaintext `http://` collector, and skips Envoy tracing otherwise.
+
+With `atenet.dataplane: agentgateway`, the router sends traces to the same endpoint and samples 1% of them, as `components/agentgateway` sets. The variables above do not change that.

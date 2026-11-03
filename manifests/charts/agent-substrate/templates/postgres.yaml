@@ -112,10 +112,13 @@ spec:
     metadata:
       labels:
         app: postgres
-      {{- with .Values.postgres.config }}
       annotations:
+        # postStart runs setup.sql only when the server starts, so a new
+        # script restarts it.
+        checksum/postgres-setup: {{ .Files.Get "files/postgres-setup.sql" | sha256sum }}
+        {{- with .Values.postgres.config }}
         checksum/postgres-config: {{ . | sha256sum }}
-      {{- end }}
+        {{- end }}
     spec:
       {{- include "agent-substrate.imagePullSecrets" . }}
       securityContext:

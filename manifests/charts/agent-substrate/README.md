@@ -15,7 +15,17 @@ go run ./cmd/ate-setup create actor-id-ca-certs --context <context>
 go run ./cmd/ate-setup create egress-mitm-ca-pool --context <context>
 ```
 
-For an external database, create a Secret with `ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING`, `ATE_API_POSTGRES_OWNER_CONNECTION_STRING` and `ATE_API_POSTGRES_SCHEMA`, and set `postgres.existingSecret`. Run [`pkg/postgressetup/setup.sql`](../../../pkg/postgressetup/setup.sql) against it once. ate-api-server then mounts no PostgreSQL login certificates, so the database does not depend on podcertificate-controller. A server CA goes in the `postgres-server-ca` Secret, key `server-ca.pem`.
+For an external database, set `postgres.bundled: false`. Create a Secret with `ATE_API_POSTGRES_READ_WRITE_CONNECTION_STRING`, `ATE_API_POSTGRES_OWNER_CONNECTION_STRING` and `ATE_API_POSTGRES_SCHEMA`, and set `postgres.existingSecret`. Set `postgres.ownerRole` and `postgres.readWriteRole` to the roles those connections assume. Run [`pkg/postgressetup/setup.sql`](../../../pkg/postgressetup/setup.sql) against it once, with the variables it reads:
+
+```sh
+psql "<admin connection string>" --single-transaction --set=ON_ERROR_STOP=1 \
+  --set=substrate_schema=<ATE_API_POSTGRES_SCHEMA> \
+  --set=substrate_owner_role=<ownerRole> --set=substrate_owner_user=<owner login> --set=substrate_owner_password=<password> \
+  --set=substrate_readwrite_role=<readWriteRole> --set=substrate_readwrite_user=<runtime login> --set=substrate_readwrite_password=<password> \
+  -f pkg/postgressetup/setup.sql
+```
+
+ate-api-server then mounts no PostgreSQL login certificates. Put a server CA in the Secret named by `postgres.serverCASecret` (default `postgres-server-ca`), key `server-ca.pem`, and reference `/run/postgres-server-ca/server-ca.pem` in the connection strings' `sslrootcert` parameter.
 
 ## Install
 

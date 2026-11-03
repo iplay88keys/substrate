@@ -25,13 +25,18 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"google.golang.org/protobuf/encoding/prototext"
+	"google.golang.org/protobuf/proto"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"sigs.k8s.io/yaml"
 
 	"go.ate.dev/substrate/cmd/ate-setup/internal/config"
 	"go.ate.dev/substrate/cmd/ate-setup/internal/kube"
 	"go.ate.dev/substrate/cmd/ate-setup/internal/kustomize"
+	"go.ate.dev/substrate/internal/apiconfig"
 	"go.ate.dev/substrate/internal/installdefaults"
+	"go.ate.dev/substrate/pkg/postgressetup"
+	"go.ate.dev/substrate/pkg/proto/ateconfigpb"
 )
 
 // The Helm charts under manifests/charts are copies of the install manifests.
@@ -66,18 +71,7 @@ func TestChartsMatchManifests(t *testing.T) {
 	}
 
 	// Objects ate-setup creates through the API rather than from a manifest.
-	for _, key := range []string{
-		"ConfigMap/ate-system/ate-api-config",
-		"ConfigMap/ate-system/ate-api-authentication",
-		"ConfigMap/ate-system/ate-api-server-envvars",
-		"ConfigMap/ate-system/postgres-setup",
-		"Secret/ate-system/ate-api-server-secret-envvars",
-	} {
-		if got[key] == nil {
-			t.Errorf("the charts render no %s", key)
-		}
-		delete(got, key)
-	}
+	compareSettings(t, got, ns)
 
 	trimPostgresSetup(t, got["StatefulSet/ate-system/postgres"], want["StatefulSet/ate-system/postgres"])
 	comparePolicyFile(t, got, want, "ConfigMap/ate-system/k8s-credential-provider-namespace-policy")
@@ -136,6 +130,8 @@ func TestChartsMatchAgentgatewayComponents(t *testing.T) {
 	}
 	router := render("atenet-router.yaml", component("agentgateway"))
 	egress := render("atenet-egress.yaml", component("agentgateway"), component("agentgateway-egress"))
+	// The system overlay carries the router's Service and NetworkPolicy.
+	system := render("agentgateway")
 
 	for _, c := range []struct {
 		key  string
@@ -143,6 +139,8 @@ func TestChartsMatchAgentgatewayComponents(t *testing.T) {
 	}{
 		{"Deployment/ate-system/atenet-router", router},
 		{"ConfigMap/ate-system/atenet-router-agentgateway-config", router},
+		{"Service/ate-system/atenet-router", system},
+		{"NetworkPolicy/ate-system/atenet-router", system},
 		{"Deployment/ate-system/atenet-egress", egress},
 		{"ConfigMap/ate-system/atenet-egress-agentgateway-substrate-config", egress},
 	} {
@@ -209,7 +207,7 @@ func manifestValues(t *testing.T, root string) string {
 	values := map[string]any{
 		"images":              map[string]any{"tag": "test"},
 		"storage":             map[string]any{"backend": "gcs", "snapshotLocation": "gs://bucket/"},
-		"auth":                map[string]any{"expectedJWTIssuer": "https://kubernetes.default.svc"},
+		"auth":                map[string]any{"expectedJWTIssuer": inClusterIssuer},
 		"credentialProviders": []any{map[string]any{"name": config.K8sCredentialProviderName}},
 	}
 	var otel struct {
@@ -227,10 +225,15 @@ func manifestValues(t *testing.T, root string) string {
 	values["telemetry"] = telemetry
 
 	provider := map[string]any{}
+	atelet := map[string]any{}
 	for _, obj := range decodeFile(t, filepath.Join(root, installDir, "atelet.yaml")) {
 		if obj.GetKind() != "DaemonSet" {
 			continue
 		}
+		// The chart sets ate.dev/sandboxClass itself; the rest, such as GKE's,
+		// come from extraTolerations.
+		tolerations, _, _ := unstructured.NestedSlice(obj.Object, "spec", "template", "spec", "tolerations")
+		atelet["extraTolerations"] = without(tolerations, "key", "ate.dev/sandboxClass")
 		volumes, _, _ := unstructured.NestedSlice(obj.Object, "spec", "template", "spec", "volumes")
 		for _, v := range volumes {
 			volume, _ := v.(map[string]any)
@@ -245,8 +248,9 @@ func manifestValues(t *testing.T, root string) string {
 	}
 	if len(provider) > 0 {
 		provider["enabled"] = true
-		values["atelet"] = map[string]any{"imageCredentialProvider": provider}
+		atelet["imageCredentialProvider"] = provider
 	}
+	values["atelet"] = atelet
 
 	raw, err := yaml.Marshal(values)
 	if err != nil {
@@ -323,30 +327,73 @@ func expectedObjects(t *testing.T, root, ns string) []*unstructured.Unstructured
 		if obj.GetKind() == "Namespace" {
 			continue
 		}
-		if obj.GetKind() == "DaemonSet" && obj.GetName() == "atelet" {
-			dropToleration(t, obj, "cloud.google.com/compute-class")
-		}
 		kept = append(kept, obj)
 	}
 	return kept
 }
 
-// dropToleration removes the toleration for key, which is GKE's and stays out
-// of the chart.
-func dropToleration(t *testing.T, obj *unstructured.Unstructured, key string) {
+// compareSettings checks the settings objects ate-setup writes through the API
+// against the builders it writes them with, and removes them from got.
+// ate-api-server-envvars has no builder of its own, so only its presence is
+// checked.
+func compareSettings(t *testing.T, got map[string]*unstructured.Unstructured, ns string) {
 	t.Helper()
-	tolerations, _, err := unstructured.NestedSlice(obj.Object, "spec", "template", "spec", "tolerations")
+	data := func(key, file string) string {
+		obj := got[key]
+		if obj == nil {
+			t.Errorf("the charts render no %s", key)
+			return ""
+		}
+		v, _, _ := unstructured.NestedString(obj.Object, "data", file)
+		return v
+	}
+
+	wantSecret := buildAPIServerEnvVars(bundledPostgresDSN(postgressetup.ReadWriteUser), bundledPostgresDSN(postgressetup.OwnerUser), config.DefaultPostgresSchema)
+	if obj := got["Secret/ate-system/ate-api-server-secret-envvars"]; obj == nil {
+		t.Error("the charts render no Secret/ate-system/ate-api-server-secret-envvars")
+	} else {
+		gotSecret, _, _ := unstructured.NestedStringMap(obj.Object, "stringData")
+		if diff := cmp.Diff(wantSecret, gotSecret); diff != "" {
+			t.Errorf("ate-api-server-secret-envvars differs from ate-setup's (-ate-setup +chart):\n%s", diff)
+		}
+	}
+
+	wantConfig, err := buildAPIConfig("info")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var kept []any
-	for _, tol := range tolerations {
-		if m, _ := tol.(map[string]any); m["key"] != key {
-			kept = append(kept, tol)
+	var wantAPI, gotAPI ateconfigpb.APIConfig
+	if err := prototext.Unmarshal([]byte(wantConfig), &wantAPI); err != nil {
+		t.Fatal(err)
+	}
+	if err := prototext.Unmarshal([]byte(data("ConfigMap/ate-system/ate-api-config", "apiconfig.textproto")), &gotAPI); err != nil {
+		t.Errorf("parsing the chart's apiconfig.textproto: %v", err)
+	}
+	if !proto.Equal(&wantAPI, &gotAPI) {
+		t.Errorf("ate-api-config is %v, ate-setup writes %v", &gotAPI, &wantAPI)
+	}
+
+	gotAuthn, err := apiconfig.ParseAuthenticationConfig([]byte(data("ConfigMap/ate-system/ate-api-authentication", "authentication.yaml")))
+	if err != nil {
+		t.Errorf("parsing the chart's authentication.yaml: %v", err)
+	} else {
+		want := &apiconfig.AuthenticationConfig{JWTProviders: []apiconfig.JWTProviderConfig{kubernetesJWTProvider(inClusterIssuer)}}
+		if diff := cmp.Diff(want, gotAuthn); diff != "" {
+			t.Errorf("ate-api-authentication differs from ate-setup's (-ate-setup +chart):\n%s", diff)
 		}
 	}
-	if err := unstructured.SetNestedSlice(obj.Object, kept, "spec", "template", "spec", "tolerations"); err != nil {
-		t.Fatal(err)
+
+	for _, key := range []string{
+		"ConfigMap/ate-system/ate-api-config",
+		"ConfigMap/ate-system/ate-api-authentication",
+		"ConfigMap/ate-system/ate-api-server-envvars",
+		"ConfigMap/ate-system/postgres-setup",
+		"Secret/ate-system/ate-api-server-secret-envvars",
+	} {
+		if got[key] == nil {
+			t.Errorf("the charts render no %s", key)
+		}
+		delete(got, key)
 	}
 }
 

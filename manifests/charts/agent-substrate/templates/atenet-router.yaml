@@ -457,3 +457,19 @@ spec:
     port: 8444
     targetPort: 8444
     protocol: TCP
+  {{- if eq .Values.atenet.dataplane "agentgateway" }}
+  # From components/agentgateway: agentgateway does not authenticate ingress
+  # clients yet, so it still serves the plaintext ports.
+  - name: stats
+    port: 15020
+    targetPort: stats
+    protocol: TCP
+  - name: http
+    port: 80
+    targetPort: 8080
+    protocol: TCP
+  - name: connect
+    port: 8081
+    targetPort: 8081
+    protocol: TCP
+  {{- end }}

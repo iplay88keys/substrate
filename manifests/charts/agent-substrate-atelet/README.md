@@ -31,10 +31,11 @@ atelet rolls one node at a time, and each node can take up to about 6 minutes. S
 | `telemetry.otlpEndpoint` | `""` | Sets `OTEL_EXPORTER_OTLP_ENDPOINT`. |
 | `telemetry.workerExporters.{logs,traces,metrics}` | `""` | Sets `ATE_WORKER_OTEL_{LOGS,TRACES,METRICS}_EXPORTER`. |
 | `telemetry.env` | `{}` | Extra `ate-otel-config` keys, such as standard `OTEL_*` variables. |
-| `atelet.extraArgs` | `[]` | Arguments appended after the chart's. A repeated flag overrides the chart's value. |
+| `atelet.extraArgs` | `[]` | Arguments appended after the chart's. Repeating a single-value flag overrides the chart's value. A list flag adds to it. |
 | `atelet.extraEnv` | `[]` | Environment variables appended to atelet's. |
-| `atelet.resources` | 50m CPU, 128Mi memory requests | `null` or `{}` sets none. |
-| `atelet.objectstorePlugin.resources` | 50m CPU, 128Mi memory requests | `null` or `{}` sets none. |
+| `atelet.extraTolerations` | `[]` | Tolerations appended to atelet's, for the taints of node pools that run workers. atelet must run on every node that runs workers. |
+| `atelet.resources` | 50m CPU, 128Mi memory requests | `null` omits resources; `{}` retains defaults. |
+| `atelet.objectstorePlugin.resources` | 50m CPU, 128Mi memory requests | `null` omits resources; `{}` retains defaults. |
 | `atelet.imageCredentialProvider.enabled` | `false` | Mounts the node's kubelet image credential provider into atelet. |
 | `atelet.imageCredentialProvider.binDir` | `""` | Host directory of the provider binaries. Required when enabled. |
 | `atelet.imageCredentialProvider.configFile` | `""` | Host path of the provider config. Set this or `config` when enabled. |

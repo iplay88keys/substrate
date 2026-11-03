@@ -46,7 +46,6 @@ spec:
       labels:
         app: ate-idp-server
       annotations:
-        checksum/ate-otel-config: {{ toYaml .Values.telemetry | sha256sum }}
         checksum/actor-jwt-issuer: {{ include "agent-substrate.actorJWTIssuer" . | sha256sum }}
     spec:
       {{- include "agent-substrate.imagePullSecrets" . }}
@@ -85,11 +84,6 @@ spec:
           capabilities:
             drop:
             - ALL
-        # OTLP exporter settings are shared by every control plane component;
-        # see manifests/ate-install/ate-otel-config.yaml.
-        envFrom:
-        - configMapRef:
-            name: ate-otel-config
         volumeMounts:
         # The serving certificate, with a DNS SAN for each Service that
         # selects the pod: idp.ate-system.svc.

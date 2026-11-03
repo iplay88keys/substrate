@@ -423,7 +423,7 @@ spec:
           name: "ate-api-authentication"
       - name: "postgres-server-ca"
         secret:
-          secretName: "postgres-server-ca"
+          secretName: {{ .Values.postgres.serverCASecret | quote }}
           optional: true
 ---
 # Allow voluntary disruptions (node drains, cluster upgrades) to take

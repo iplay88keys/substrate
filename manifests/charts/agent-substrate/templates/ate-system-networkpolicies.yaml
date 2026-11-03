@@ -142,6 +142,12 @@ spec:
       port: https
     - protocol: TCP
       port: connect-tls
+    {{- if eq .Values.atenet.dataplane "agentgateway" }}
+    - protocol: TCP
+      port: http
+    - protocol: TCP
+      port: connect
+    {{- end }}
 ---
 # ate-idp-server serves the actor JWT discovery document and key set. Relying
 # parties fetch them from pods in any namespace and, through an Ingress or a

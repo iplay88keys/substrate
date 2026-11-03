@@ -43,6 +43,9 @@ const UsernameAnnotation = "postgres.podcert.ate.dev/username"
 
 const CTBPrefix = "postgres.podcert.ate.dev:identity:"
 
+// adminUser is the bundled PostgreSQL's superuser, which no client may request.
+const adminUser = "postgres"
+
 type Impl struct {
 	pcrClient *podcertificate.Client
 	caPool    localca.Pool
@@ -71,6 +74,9 @@ func ParseClient(value string) (Client, error) {
 	for username := range strings.SplitSeq(usernames, ",") {
 		if username == "" {
 			return Client{}, fmt.Errorf("contains an empty username")
+		}
+		if username == adminUser {
+			return Client{}, fmt.Errorf("may not grant the %s administrator login", adminUser)
 		}
 		client.Usernames = append(client.Usernames, username)
 	}
