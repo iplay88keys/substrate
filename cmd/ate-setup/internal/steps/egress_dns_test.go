@@ -165,6 +165,10 @@ func walkManifests(t *testing.T, visit func(path string)) {
 		if err != nil {
 			return err
 		}
+		// Helm templates are not YAML until rendered.
+		if d.IsDir() && path == filepath.Join(root, "charts") {
+			return filepath.SkipDir
+		}
 		if !d.IsDir() {
 			visit(path)
 		}

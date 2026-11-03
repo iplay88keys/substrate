@@ -20,3 +20,19 @@ The charts that run images also read three `global` values. Following common Hel
 | `global.imageRegistry` | Registry for every image, such as an air-gap mirror. It replaces each image's registry and keeps its path and tag or digest. |
 | `global.imagePullSecrets` | Merged with each chart's `images.pullSecrets`. |
 | `global.imagePullPolicy` | Used when a chart's `images.pullPolicy` is empty. |
+
+## Telemetry
+
+`agent-substrate-atelet` writes the `telemetry` values to the `ate-otel-config` ConfigMap. Every Substrate component in `ate-system` reads it. `telemetry.otlpEndpoint` sets the collector for every signal. Put other standard variables in `telemetry.env`:
+
+| Variable | Values | Default |
+| --- | --- | --- |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | Standard samplers, such as `parentbased_traceidratio` with a ratio | Parent-based, 0.1 on the control plane, 0.01 on atenet |
+| `OTEL_TRACES_EXPORTER` | `otlp` or `none` | `otlp` |
+| `OTEL_METRICS_EXPORTER` | `otlp`, `prometheus` or `none`. `prometheus` serves the scraped endpoint | `otlp`, plus `prometheus` on components that serve `/metrics` |
+| `OTEL_LOGS_EXPORTER` | `otlp`, `console` or `none`. Exports actor events | `none` |
+| `OTEL_METRIC_EXPORT_INTERVAL`, `OTEL_METRIC_EXPORT_TIMEOUT` | Milliseconds | SDK defaults |
+
+ate-controller passes the sampler and metric export variables on to the workers. Workers take their exporters from `telemetry.workerExporters`, not from the variables above.
+
+atenet-router's Envoy sends its spans to the same endpoint. It needs a plaintext `http://` collector, and skips Envoy tracing otherwise.
