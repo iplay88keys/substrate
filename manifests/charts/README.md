@@ -12,3 +12,11 @@ On an upgrade, update every WorkerPool's `spec.workerImage` after step 3 and bef
 The charts have no Namespace objects. Install with `--create-namespace`.
 
 `agent-substrate-atelet` and `agent-substrate` share `images`, `preview`, `storage` and `telemetry`. Pass the same values file to both.
+
+The charts that run images also read three `global` values. Following common Helm practice, a parent chart sets them once for all of its subcharts:
+
+| Value | Description |
+| --- | --- |
+| `global.imageRegistry` | Registry for every image, such as an air-gap mirror. It replaces each image's registry and keeps its path and tag or digest. |
+| `global.imagePullSecrets` | Merged with each chart's `images.pullSecrets`. |
+| `global.imagePullPolicy` | Used when a chart's `images.pullPolicy` is empty. |

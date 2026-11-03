@@ -48,10 +48,12 @@ spec:
       annotations:
         checksum/actor-jwt-issuer: {{ .Values.auth.actorJWTIssuer | sha256sum }}
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       serviceAccountName: ate-idp-server
       containers:
       - name: ate-idp-server
         image: {{ include "agent-substrate.image" (list "ate-idp-server" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.idpServer.resources }}
         resources:
           {{- toYaml . | nindent 10 }}

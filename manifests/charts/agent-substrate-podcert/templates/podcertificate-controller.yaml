@@ -151,9 +151,11 @@ spec:
       labels:
         app: podcertificate-controller
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       containers:
       - name: controller
         image: {{ include "agent-substrate.image" (list "podcertcontroller" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.podcertController.resources }}
         resources:
           {{- toYaml . | nindent 10 }}

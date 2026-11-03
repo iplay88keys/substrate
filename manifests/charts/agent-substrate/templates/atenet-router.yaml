@@ -200,6 +200,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9090"
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       serviceAccountName: atenet-router
       # Budget for the full shutdown sequence: --drain-delay (13s, readiness
       # propagation) + the Envoy drain window (~15s) + the derived
@@ -211,6 +212,7 @@ spec:
       containers:
       - name: atenet-router
         image: {{ include "agent-substrate.image" (list "atenet" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.router.resources }}
         resources:
           {{- toYaml . | nindent 10 }}
@@ -336,6 +338,7 @@ spec:
       - name: envoy
         # ENVOY_DATAPLANE_IMAGE is substituted for the image URI by ate-setup
         image: {{ include "agent-substrate.image" (list "envoy-dataplane" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.router.envoy.resources }}
         resources:
           {{- toYaml . | nindent 10 }}

@@ -39,6 +39,8 @@ These values are required:
 
 `apiServer.authz.bootstrapOwners` defaults to the shared `ate-client` ServiceAccount, so anyone who can mint a token for it is a global owner. Set your operators' own principals for a shared install. See [authorization](../../../docs/guides/authorization.md).
 
+The images, pull secrets and pull policy work as in the other charts. `images.postgres` sets the bundled PostgreSQL image. See [the charts README](../README.md) for the `global` values.
+
 Set ServiceAccount annotations, such as workload identity bindings, with `serviceAccounts.<name>.annotations`. [values.yaml](values.yaml) describes the rest. For each workload, `null` replicas or resources render nothing, which leaves the field to another owner.
 
 ## Differences from ate-setup

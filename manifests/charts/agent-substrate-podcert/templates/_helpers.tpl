@@ -28,7 +28,7 @@ Usage: include "agent-substrate.image" (list "podcertcontroller" .)
 {{- end -}}
 {{- $tag = printf "v%s" $ctx.Chart.AppVersion -}}
 {{- end -}}
-{{- printf "%s/%s:%s" (trimSuffix "/" $ctx.Values.images.repository) $name $tag -}}
+{{- include "agent-substrate.mirror" (list (printf "%s/%s:%s" (trimSuffix "/" $ctx.Values.images.repository) $name $tag) $ctx) -}}
 {{- end -}}
 
 {{- /*
@@ -40,5 +40,50 @@ Usage, after a ServiceAccount's namespace line:
 {{- with dig (index . 0) "annotations" dict ((index . 1).Values.serviceAccounts | default dict) }}
   annotations:
     {{- toYaml . | nindent 4 }}
+{{- end }}
+{{- end -}}
+
+{{- /*
+agent-substrate.mirror applies global.imageRegistry to an image reference: it
+replaces the registry and keeps the path and tag or digest. A reference with no
+registry, such as postgres:18-alpine, gets the mirror in front.
+Usage: include "agent-substrate.mirror" (list "postgres:18-alpine" .)
+*/}}
+{{- define "agent-substrate.mirror" -}}
+{{- $ref := index . 0 -}}
+{{- $mirror := trimSuffix "/" ((((index . 1).Values.global).imageRegistry) | default "") -}}
+{{- if not $mirror -}}
+{{- $ref -}}
+{{- else -}}
+{{- $parts := splitList "/" $ref -}}
+{{- $first := first $parts -}}
+{{- if and (gt (len $parts) 1) (or (contains "." $first) (contains ":" $first) (eq $first "localhost")) -}}
+{{- printf "%s/%s" $mirror (join "/" (rest $parts)) -}}
+{{- else -}}
+{{- printf "%s/%s" $mirror $ref -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{- /*
+agent-substrate.imagePullSecrets renders images.pullSecrets merged with
+global.imagePullSecrets. Usage, after a pod template's spec line:
+  {{- include "agent-substrate.imagePullSecrets" . }}
+*/}}
+{{- define "agent-substrate.imagePullSecrets" -}}
+{{- with concat (.Values.images.pullSecrets | default list) (((.Values.global).imagePullSecrets) | default list) | uniq }}
+      imagePullSecrets:
+      {{- toYaml . | nindent 6 }}
+{{- end }}
+{{- end -}}
+
+{{- /*
+agent-substrate.imagePullPolicy renders images.pullPolicy, or
+global.imagePullPolicy when it is empty. Usage, after a container's image line:
+  {{- include "agent-substrate.imagePullPolicy" . }}
+*/}}
+{{- define "agent-substrate.imagePullPolicy" -}}
+{{- with .Values.images.pullPolicy | default ((.Values.global).imagePullPolicy) }}
+        imagePullPolicy: {{ . }}
 {{- end }}
 {{- end -}}

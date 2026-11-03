@@ -104,10 +104,12 @@ spec:
       annotations:
         checksum/ate-otel-config: {{ toYaml .Values.telemetry | sha256sum }}
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       serviceAccountName: ate-controller
       containers:
       - name: ate-controller
         image: {{ include "agent-substrate.image" (list "atecontroller" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.controller.resources }}
         resources:
           {{- toYaml . | nindent 10 }}

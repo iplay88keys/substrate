@@ -1177,6 +1177,7 @@ spec:
         checksum/ate-otel-config: {{ toYaml .Values.telemetry | sha256sum }}
         checksum/credential-providers: {{ toYaml .Values.credentialProviders | sha256sum }}
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       serviceAccountName: atenet-egress
       # sdsmint and envoy containers must share a UID: sdsmint creates the SDS socket mode
       # 0600, and Envoy has to be able to open it. The stock Envoy image runs as
@@ -1204,6 +1205,7 @@ spec:
         # staying two CONTAINERS is what keeps the MITM signing key off the
         # data plane and gives the minter its own memory limit.
         image: {{ include "agent-substrate.image" (list "atenet" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         restartPolicy: Always
         args:
         - "sdsmint"
@@ -1290,6 +1292,7 @@ spec:
       - name: envoy
         # ENVOY_DATAPLANE_IMAGE is substituted for the image URI in renderAtenetEgressManifest
         image: {{ include "agent-substrate.image" (list "envoy-dataplane" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.egress.envoy.resources }}
         resources:
           {{- toYaml . | nindent 10 }}
@@ -1371,6 +1374,7 @@ spec:
       # authenticate actor identity against the ate API on every CONNECT.
       - name: ext-proc
         image: {{ include "agent-substrate.image" (list "atenet" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         {{- with .Values.egress.extProc.resources }}
         resources:
           {{- toYaml . | nindent 10 }}

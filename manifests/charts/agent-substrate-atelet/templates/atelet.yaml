@@ -138,6 +138,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "9090"
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       serviceAccountName: atelet
       priorityClassName: ate-node-critical
       # Budget for the full shutdown sequence: --drain-delay (0 for atelet) +
@@ -165,7 +166,8 @@ spec:
       # atelet starts only once the startup probe sees the plugin serving.
       initContainers:
       - name: objectstore-plugin
-        image: {{ .Values.storage.pluginImage | default (include "agent-substrate.image" (list "objectstore-plugin" .)) }}
+        image: {{ if .Values.storage.pluginImage }}{{ include "agent-substrate.mirror" (list .Values.storage.pluginImage .) }}{{ else }}{{ include "agent-substrate.image" (list "objectstore-plugin" .) }}{{ end }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         restartPolicy: Always
         args:
         - node
@@ -242,6 +244,7 @@ spec:
       containers:
       - name: atelet
         image: {{ include "agent-substrate.image" (list "atelet" .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         args:
         {{- if .Values.atelet.imageCredentialProvider.enabled }}
         # Pull credentials come from the node's own kubelet credential provider

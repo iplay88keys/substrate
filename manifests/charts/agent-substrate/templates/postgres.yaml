@@ -109,6 +109,7 @@ spec:
       labels:
         app: postgres
     spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
       securityContext:
         # Group ownership of the projected certificate below, and of the data
         # volume so that a freshly provisioned one is writable. OnRootMismatch
@@ -128,7 +129,8 @@ spec:
       initContainers:
       - name: tls-reloader
         restartPolicy: Always
-        image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+        image: {{ include "agent-substrate.mirror" (list .Values.images.postgres .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         securityContext:
           runAsUser: 70
         env:
@@ -154,7 +156,8 @@ spec:
         {{- end }}
       containers:
       - name: postgres
-        image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+        image: {{ include "agent-substrate.mirror" (list .Values.images.postgres .) }}
+        {{- include "agent-substrate.imagePullPolicy" . }}
         lifecycle:
           postStart:
             exec:

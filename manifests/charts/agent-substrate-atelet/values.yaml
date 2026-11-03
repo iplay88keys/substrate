@@ -20,6 +20,11 @@ images:
   repository: ghcr.io/agent-substrate/substrate
   # Image tag. Empty means v<appVersion>, which is the release tag.
   tag: ""
+  # Pull secrets for every pod, merged with global.imagePullSecrets.
+  pullSecrets: []
+  # Pull policy for every container. Empty uses global.imagePullPolicy, then
+  # the Kubernetes default.
+  pullPolicy: ""
 
 # Preview gates every substrate component runs with, comma-separated.
 # ALL enables all.
@@ -71,3 +76,14 @@ atelet:
 #     ate-api-server:
 #       annotations: {}
 serviceAccounts: {}
+
+# Following common Helm practice, global values apply to every chart, including
+# when the charts are subcharts of a parent chart.
+global:
+  # Registry for every image, such as an air-gap mirror. It replaces each
+  # image's registry and keeps its path and tag or digest.
+  imageRegistry: ""
+  # Pull secrets merged with images.pullSecrets.
+  imagePullSecrets: []
+  # Pull policy used when images.pullPolicy is empty.
+  imagePullPolicy: ""

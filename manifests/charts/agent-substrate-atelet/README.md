@@ -22,6 +22,8 @@ atelet rolls one node at a time, and each node can take up to about 6 minutes. S
 | --- | --- | --- |
 | `images.repository` | `ghcr.io/agent-substrate/substrate` | Registry path that holds the component images. |
 | `images.tag` | `v<appVersion>` | Image tag. Required for a chart that is not from a release. |
+| `images.pullSecrets` | `[]` | Pull secrets for every pod, merged with `global.imagePullSecrets`. |
+| `images.pullPolicy` | `""` | Pull policy for every container. Empty uses `global.imagePullPolicy`. |
 | `preview` | `""` | Preview gates, comma-separated. `ALL` enables all. |
 | `storage.backend` | none | `s3` or `gcs`. Required. |
 | `storage.pluginImage` | the release's `objectstore-plugin` | Object store plugin image. |
