@@ -168,6 +168,7 @@ spec:
         - --postgres-ca-pool=/run/ca-state/postgres-pool.json
         - --postgres-client-namespace=ate-system
         - --workers-per-signer=$(WORKERS_PER_SIGNER)
+        - --preview={{ .Values.preview }}
         env:
         - name: POD_NAMESPACE
           valueFrom:

@@ -1,0 +1,66 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# images, preview, storage and telemetry are shared with agent-substrate.
+# Pass the same values file to both charts.
+
+images:
+  # Registry path that holds the component images.
+  repository: ghcr.io/agent-substrate/substrate
+  # Image tag. Empty means v<appVersion>, which is the release tag.
+  tag: ""
+
+# Preview gates every substrate component runs with, comma-separated.
+# ALL enables all.
+preview: ""
+
+storage:
+  # Object store backend for snapshots and sandbox assets: s3 or gcs. Required.
+  backend: ""
+  # Object store plugin image. Empty means the release's objectstore-plugin.
+  pluginImage: ""
+  # Extra environment for the object store plugin, such as the AWS_* variables
+  # for S3.
+  env: []
+
+telemetry:
+  # OTLP collector address, set as OTEL_EXPORTER_OTLP_ENDPOINT.
+  otlpEndpoint: ""
+  # Exporters for the worker pods.
+  workerExporters:
+    logs: ""
+    traces: ""
+    metrics: ""
+  # Extra keys for ate-otel-config, such as standard OTEL_* variables.
+  env: {}
+
+atelet:
+  # null or {} sets no resources.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+  objectstorePlugin:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+  # The node's kubelet image credential provider, which atelet uses to pull
+  # actor images from private registries.
+  imageCredentialProvider:
+    enabled: false
+    # Host directory that holds the provider binaries.
+    binDir: ""
+    # Host path of the kubelet's credential provider config file.
+    configFile: ""

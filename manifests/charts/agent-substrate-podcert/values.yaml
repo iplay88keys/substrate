@@ -18,6 +18,10 @@ images:
   # Image tag. Empty means v<appVersion>, which is the release tag.
   tag: ""
 
+# Preview gates every substrate component runs with, comma-separated.
+# ALL enables all.
+preview: ""
+
 podcertController:
   # null leaves the field to another owner, such as an autoscaler.
   replicas: 1

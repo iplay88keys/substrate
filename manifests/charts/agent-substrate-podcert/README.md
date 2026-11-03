@@ -26,5 +26,6 @@ helm install agent-substrate-podcert manifests/charts/agent-substrate-podcert \
 | --- | --- | --- |
 | `images.repository` | `ghcr.io/agent-substrate/substrate` | Registry path that holds the component images. |
 | `images.tag` | `v<appVersion>` | Image tag. Required for a chart that is not from a release. |
+| `preview` | `""` | Preview gates, comma-separated. `ALL` enables all. |
 | `podcertController.replicas` | `1` | `null` leaves the field to another owner. |
 | `podcertController.resources` | `{}` | Container resources. Empty sets none. |
