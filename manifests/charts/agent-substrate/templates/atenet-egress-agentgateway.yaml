@@ -1,0 +1,271 @@
+{{/*
+Copyright 2026 Google LLC
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/}}
+
+{{- /*
+The agentgateway egress gateway: manifests/ate-install/atenet-egress.yaml with
+the components/agentgateway and components/agentgateway-egress Components, as
+kustomize renders them. ate-setup writes the credential providers the same way.
+*/}}
+{{- if eq .Values.atenet.dataplane "agentgateway" }}
+apiVersion: v1
+data:
+  config.yaml: |-
+    frontendPolicies:
+      connect:
+        mode: tunnel
+      accessLog:
+        add:
+          substrate.connect.authority: 'destination.address + ":" + string(destination.port)'
+      substrateEgressActorResolution:
+        host: api.{{ .Release.Namespace }}.svc:443
+        policies:
+          backendTLS:
+            cert: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+            key: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+            root: /run/servicedns-ca/trust-bundle.pem
+
+    # Keep the outer egress gateway on 8443, but bind it to this pod's
+    # address. Numeric CONNECT re-entry must select the wildcard
+    # internal bind instead of selecting this front door again.
+    gateways:
+      egress:
+        port: 8443
+        bindAddress: $POD_IP
+        protocol: HTTPS
+        tls:
+          cert: /run/servicedns.podcert.ate.dev/credential-bundle.pem
+          key: /run/servicedns.podcert.ate.dev/credential-bundle.pem
+          root: /run/actor-id-ca-certs/ca.crt
+
+    binds:
+    - mode: internal
+      protocol: AUTO
+      listeners:
+      - protocol: HTTPS
+        tls:
+          mode: dynamicCa
+          cert: /run/egress-mitm/tls.crt
+          key: /run/egress-mitm/tls.key
+        routes:
+        - name: reject-websocket-upgrade
+          matches:
+          - headers:
+            - name: Connection
+              value:
+                regex: '(?i)(^|,)\s*upgrade\s*(,|$)'
+            - name: Upgrade
+              value:
+                regex: '(?i)(^|,)\s*websocket\s*(,|$)'
+          policies:
+            directResponse:
+              status: 403
+              body: WebSocket egress is not supported
+        - backends:
+          - dynamic: {}
+            policies:
+              backendTLS:
+                root: /etc/ssl/certs/ca-certificates.crt
+          policies:
+            substrateEgress: &egressPolicy
+              {{- range $i, $p := .Values.credentialProviders }}
+              {{- if eq $i 0 }}
+              credentialProviders:
+              {{- end }}
+              {{- $address := $p.address | default (ternary (printf "k8s-credential-provider.%s.svc:50051" $.Release.Namespace) "" (eq $p.name "k8s.io")) }}
+              {{- if not $address }}{{ fail (printf "credentialProviders: %s needs an address" $p.name) }}{{ end }}
+              - uriAuthority: {{ $p.name | quote }}
+                target:
+                  host: {{ $address | quote }}
+                  policies:
+                    backendTLS:
+                      hostname: {{ regexReplaceAll ":[^:]*$" $address "" | quote }}
+                      cert: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+                      key: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+                      root: /run/servicedns-ca/trust-bundle.pem
+              {{- end }}
+              host: api.{{ .Release.Namespace }}.svc:443
+              policies:
+                backendTLS:
+                  cert: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+                  key: /run/podidentity.podcert.ate.dev/credential-bundle.pem
+                  root: /run/servicedns-ca/trust-bundle.pem
+      - protocol: HTTP
+        routes:
+        - name: reject-websocket-upgrade
+          matches:
+          - headers:
+            - name: Connection
+              value:
+                regex: '(?i)(^|,)\s*upgrade\s*(,|$)'
+            - name: Upgrade
+              value:
+                regex: '(?i)(^|,)\s*websocket\s*(,|$)'
+          policies:
+            directResponse:
+              status: 403
+              body: WebSocket egress is not supported
+        - backends:
+          - dynamic:
+              target: 'destination.address + ":" + string(destination.port)'
+          policies:
+            substrateEgress: *egressPolicy
+      - protocol: TLS
+        tcpRoutes:
+        - backends:
+          - dynamic: {}
+kind: ConfigMap
+metadata:
+  name: atenet-egress-agentgateway-substrate-config
+  namespace: {{ .Release.Namespace }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: atenet-egress
+  name: atenet-egress
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- if not (kindIs "invalid" .Values.egress.replicas) }}
+  replicas: {{ .Values.egress.replicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app: atenet-egress
+  template:
+    metadata:
+      annotations:
+        checksum/credential-providers: {{ toYaml .Values.credentialProviders | sha256sum }}
+      labels:
+        app: atenet-egress
+    spec:
+      {{- include "agent-substrate.imagePullSecrets" . }}
+      containers:
+        - args:
+            - -f
+            - /etc/agentgateway/config.yaml
+          env:
+            - name: RUST_LOG
+              value: debug
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          image: {{ include "agent-substrate.mirror" (list .Values.images.agentgateway .) }}
+          {{- with .Values.images.pullPolicy | default ((.Values.global).imagePullPolicy) }}
+          imagePullPolicy: {{ . }}
+          {{- end }}
+          {{- with .Values.egress.agentgateway.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          name: agentgateway
+          ports:
+            - containerPort: 8443
+              name: https
+            - containerPort: 15021
+              name: readiness
+            - containerPort: 15020
+              name: stats
+          readinessProbe:
+            httpGet:
+              path: /healthz/ready
+              port: readiness
+            periodSeconds: 10
+          startupProbe:
+            failureThreshold: 60
+            httpGet:
+              path: /healthz/ready
+              port: readiness
+            periodSeconds: 1
+          volumeMounts:
+            - mountPath: /etc/agentgateway
+              name: config
+              readOnly: true
+            - mountPath: /run/servicedns.podcert.ate.dev
+              name: servicedns
+              readOnly: true
+            - mountPath: /run/actor-id-ca-certs
+              name: actor-id-ca-certs
+              readOnly: true
+            - mountPath: /run/podidentity.podcert.ate.dev
+              name: podidentity
+              readOnly: true
+            - mountPath: /run/servicedns-ca
+              name: servicedns-ca
+              readOnly: true
+            - mountPath: /run/egress-mitm
+              name: egress-mitm
+              readOnly: true
+      securityContext:
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      serviceAccountName: atenet-egress
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - configMap:
+            name: atenet-egress-agentgateway-substrate-config
+          name: config
+        - emptyDir: {}
+          name: drain-signal
+        - name: servicedns
+          projected:
+            sources:
+              - podCertificate:
+                  credentialBundlePath: credential-bundle.pem
+                  keyType: ECDSAP256
+                  signerName: servicedns.podcert.ate.dev/identity
+              - clusterTrustBundle:
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+                  signerName: servicedns.podcert.ate.dev/identity
+        - name: podidentity
+          projected:
+            sources:
+              - podCertificate:
+                  credentialBundlePath: credential-bundle.pem
+                  keyType: ECDSAP256
+                  signerName: podidentity.podcert.ate.dev/identity
+              - clusterTrustBundle:
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+                  signerName: podidentity.podcert.ate.dev/identity
+        - name: actor-id-ca-certs
+          secret:
+            secretName: actor-id-ca-certs
+        - name: servicedns-ca
+          projected:
+            sources:
+              - clusterTrustBundle:
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+                  signerName: servicedns.podcert.ate.dev/identity
+        - name: egress-mitm
+          secret:
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+            secretName: egress-mitm-ca-pool
+{{- end }}

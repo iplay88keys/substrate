@@ -1155,6 +1155,7 @@ data:
         trusted_ca: { filename: /run/servicedns.podcert.ate.dev/trust-bundle.pem }
         watched_directory: { path: /run/servicedns.podcert.ate.dev }
 ---
+{{- if eq .Values.atenet.dataplane "envoy" }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1524,6 +1525,7 @@ spec:
               items:
               - key: pool
                 path: mitm-pool.json
+{{- end }}
 ---
 apiVersion: v1
 kind: Service

@@ -18,6 +18,9 @@ limitations under the License.
 The ate-api-server settings objects, which ate-setup creates through the API.
 See cmd/ate-setup/internal/steps/apienv.go and prereqs.go.
 */}}
+{{- if not (has .Values.atenet.dataplane (list "envoy" "agentgateway")) }}
+{{- fail "atenet.dataplane must be envoy or agentgateway" }}
+{{- end }}
 {{- if kindIs "invalid" .Values.credentialProviders }}
 {{- fail "credentialProviders is required: [{name: k8s.io}] uses the bundled Kubernetes Secrets provider, [] turns injection off" }}
 {{- end }}

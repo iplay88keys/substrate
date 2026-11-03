@@ -39,6 +39,8 @@ These values are required:
 
 `apiServer.authz.bootstrapOwners` defaults to the shared `ate-client` ServiceAccount, so anyone who can mint a token for it is a global owner. Set your operators' own principals for a shared install. See [authorization](../../../docs/guides/authorization.md).
 
+`atenet.dataplane: agentgateway` runs agentgateway as the router and egress gateway in place of Envoy, as `ate-setup --atenet-dataplane=agentgateway` does. `images.agentgateway` sets its image.
+
 The images, pull secrets and pull policy work as in the other charts. `images.postgres` sets the bundled PostgreSQL image. See [the charts README](../README.md) for the `global` values.
 
 Set ServiceAccount annotations, such as workload identity bindings, with `serviceAccounts.<name>.annotations`. [values.yaml](values.yaml) describes the rest. For each workload, `null` replicas or resources render nothing, which leaves the field to another owner.
@@ -49,4 +51,4 @@ Set ServiceAccount annotations, such as workload identity bindings, with `servic
 - The chart owns `k8s-credential-provider-namespace-policy`. Set policies with `k8sCredentialProvider.namespacePolicies`. `ate-setup` creates it only when it is missing.
 - Workloads roll when their settings change, through checksum annotations.
 - `gvisor-default` has `helm.sh/resource-policy: keep`, so `helm uninstall` leaves it. Uninstalling it with the release would hang, as ate-controller clears its finalizer.
-- The agentgateway dataplane, the microVM SandboxConfig and `--additional-egress-extproc-service` are not supported.
+- The microVM SandboxConfig and `--additional-egress-extproc-service` are not supported.

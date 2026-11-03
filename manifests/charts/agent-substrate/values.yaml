@@ -25,6 +25,8 @@ images:
   # Pull policy for every container. Empty uses global.imagePullPolicy, then
   # the Kubernetes default.
   pullPolicy: ""
+  # agentgateway image, for atenet.dataplane agentgateway.
+  agentgateway: cr.agentgateway.dev/agentgateway:v1.7.0@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
   # PostgreSQL image for the bundled database.
   postgres: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
 
@@ -143,12 +145,19 @@ controller:
   replicas: 1
   resources: {}
 
+atenet:
+  # Router and egress gateway dataplane: envoy or agentgateway.
+  dataplane: envoy
+
 router:
   # SPIFFE IDs of the clients the ingress router lets reach actors.
   ingressAllowedSPIFFEIDs: []
   replicas: 1
   resources: {}
   envoy:
+    resources: {}
+  # Used when atenet.dataplane is agentgateway.
+  agentgateway:
     resources: {}
 
 egress:
@@ -163,6 +172,9 @@ egress:
   envoy:
     resources: {}
   extProc:
+    resources: {}
+  # Used when atenet.dataplane is agentgateway.
+  agentgateway:
     resources: {}
 
 # Annotations for each ServiceAccount, keyed by its name, such as workload
